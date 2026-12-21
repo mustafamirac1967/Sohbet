@@ -24,12 +24,14 @@ jobs:
           android {
             namespace 'com.sohbet.app'
             compileSdk 34
-            defaultConfig { applicationId 'com.sohbet.app'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }
+            defaultConfig { applicationId 'com.sohbet.app'; minSdk 24; targetSdk 34; versionCode 2; versionName '2.0' }
           }
           EOF
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+            <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
             <application android:label="Sohbet" android:icon="@android:drawable/sym_action_chat"
                 android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
               <activity android:name=".MainActivity" android:exported="true"
@@ -44,6 +46,7 @@ jobs:
           EOF
           cat > app/src/main/java/com/sohbet/app/MainActivity.java <<'EOF'
           package com.sohbet.app;
+          import android.Manifest;
           import android.app.Activity;
           import android.os.Bundle;
           import android.webkit.*;
@@ -51,11 +54,19 @@ jobs:
           public class MainActivity extends Activity {
             @Override protected void onCreate(Bundle b) {
               super.onCreate(b);
+              requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1);
               WebView w = new WebView(this);
               w.getSettings().setJavaScriptEnabled(true);
               w.getSettings().setDomStorageEnabled(true);
+              w.getSettings().setMediaPlaybackRequiresUserGesture(false);
               w.setWebViewClient(new WebViewClient());
-              w.setWebChromeClient(new WebChromeClient());
+              w.setWebChromeClient(new WebChromeClient() {
+                @Override public void onPermissionRequest(PermissionRequest r) {
+                  if ("sohbet-0l70.onrender.com".equals(r.getOrigin().getHost()))
+                    r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                  else r.deny();
+                }
+              });
               setContentView(w);
               w.loadUrl("https://sohbet-0l70.onrender.com");
             }
