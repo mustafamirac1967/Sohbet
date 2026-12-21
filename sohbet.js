@@ -15,6 +15,7 @@ function kaydet() {
 kaydet();
 const var_mi = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const denemeler = new Map();
+const sesteki = new Map(); // ses odasindakiler (bellekte)
 
 // Ikon (PNG) kod ile uretilir
 function crc(b) {
@@ -72,8 +73,9 @@ nav button{white-space:nowrap}
 <div id="uygulama" hidden>
 <nav id="kanallar"></nav>
 <div id="mesajlar"></div>
+<small id="sesdurum"></small>
 <form id="yaz"><input id="metin" placeholder="Mesaj yaz" maxlength="500" autocomplete="off"><button>Gönder</button></form>
-<nav><button id="yeni">Kanal aç</button><button id="kur" hidden>Uygulamayı yükle</button><button id="cik">Çıkış</button></nav>
+<nav><button id="ses">Sese katıl</button><button id="sustur" hidden>Mikrofonu kapat</button><button id="yeni">Kanal aç</button><button id="kur" hidden>Uygulamayı yükle</button><button id="cik">Çıkış</button></nav>
 </div>
 <script>
 const $ = id => document.getElementById(id);
@@ -88,6 +90,7 @@ async function iste(yol, govde) {
   return j;
 }
 function cikis() {
+  sesCik();
   anahtar = null; localStorage.removeItem('anahtar');
   $('uygulama').hidden = true; $('giris').hidden = false;
 }
@@ -137,6 +140,68 @@ $('yeni').onclick = async () => {
   try { await iste('/kanal', { ad }); sec(ad); } catch (x) { alert(x.message); }
 };
 $('cik').onclick = cikis;
+
+let mik, sesId, oda, giden = [], esler = new Map(), sesMesgul = false;
+function esSil(id) { const e = esler.get(id); if (e) { e.pc.close(); e.ses.remove(); esler.delete(id); } }
+function esAc(id) {
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  const ses = document.createElement('audio'); ses.autoplay = true; document.body.append(ses);
+  mik.getTracks().forEach(t => pc.addTrack(t, mik));
+  pc.ontrack = e => { ses.srcObject = e.streams[0]; };
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') esSil(id); };
+  const es = { pc, ses }; esler.set(id, es); return es;
+}
+async function sdpGonder(id, pc, aciklama) {
+  await pc.setLocalDescription(aciklama);
+  await new Promise(tamam => {
+    if (pc.iceGatheringState === 'complete') return tamam();
+    pc.onicegatheringstatechange = () => pc.iceGatheringState === 'complete' && tamam();
+    setTimeout(tamam, 3000);
+  });
+  giden.push({ kime: id, sdp: pc.localDescription });
+}
+async function sesDongu() {
+  if (!sesId || sesMesgul) return;
+  sesMesgul = true;
+  const id = sesId, gonder = giden.splice(0);
+  try {
+    const j = await iste('/ses', { id, oda, sinyaller: gonder });
+    if (id === sesId) {
+      for (const k of [...esler.keys()]) if (!j.uyeler.some(u => u.id === k)) esSil(k);
+      for (const g of j.gelen) {
+        const es = esler.get(g.kimden) || esAc(g.kimden);
+        await es.pc.setRemoteDescription(g.sdp);
+        if (g.sdp.type === 'offer') await sdpGonder(g.kimden, es.pc, await es.pc.createAnswer());
+      }
+      for (const u of j.uyeler) if (id < u.id && !esler.has(u.id)) {
+        const es = esAc(u.id);
+        await sdpGonder(u.id, es.pc, await es.pc.createOffer());
+      }
+      $('sesdurum').textContent = 'Seste (#' + oda + '): sen' + j.uyeler.map(u => ', ' + u.ad).join('');
+    }
+  } catch (e) {}
+  sesMesgul = false;
+}
+setInterval(sesDongu, 1000);
+function sesCik() {
+  if (!sesId) return;
+  iste('/ses', { id: sesId, cik: true }).catch(() => {});
+  sesId = null; giden = [];
+  [...esler.keys()].forEach(esSil);
+  mik.getTracks().forEach(t => t.stop());
+  $('ses').textContent = 'Sese katıl'; $('sustur').hidden = true; $('sesdurum').textContent = '';
+}
+$('ses').onclick = async () => {
+  if (sesId) return sesCik();
+  try { mik = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { return alert('Mikrofona izin vermelisin'); }
+  oda = kanal; sesId = Math.random().toString(36).slice(2, 12);
+  $('ses').textContent = 'Sesten çık'; $('sustur').hidden = false; $('sustur').textContent = 'Mikrofonu kapat';
+};
+$('sustur').onclick = () => {
+  const t = mik.getAudioTracks()[0]; t.enabled = !t.enabled;
+  $('sustur').textContent = t.enabled ? 'Mikrofonu kapat' : 'Mikrofonu aç';
+};
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); teklif = e; $('kur').hidden = false; });
 $('kur').onclick = () => { teklif.prompt(); $('kur').hidden = true; };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
@@ -149,7 +214,7 @@ function yanit(res, kod, govde, tur = 'application/json') {
 }
 async function govdeOku(req) {
   let s = '';
-  for await (const p of req) { s += p; if (s.length > 5000) throw new Error('buyuk'); }
+  for await (const p of req) { s += p; if (s.length > 60000) throw new Error('buyuk'); }
   const j = JSON.parse(s);
   if (!j || typeof j !== 'object') throw new Error('gecersiz');
   return j;
@@ -219,6 +284,22 @@ http.createServer(async (req, res) => {
         return yanit(res, 400, { hata: 'Kanal açılamadı: 2-20 küçük harf/rakam, yeni bir ad' });
       veri.kanallar[k] = []; kaydet();
       return yanit(res, 200, {});
+    }
+    if (req.method === 'POST' && yol === '/ses') {
+      const id = String(g.id || ''), simdi = Date.now();
+      for (const [k, u] of sesteki) if (simdi - u.t > 8000) sesteki.delete(k);
+      if (g.cik) { sesteki.delete(id); return yanit(res, 200, {}); }
+      if (!/^[a-z0-9]{6,20}$/.test(id) || !var_mi(veri.kanallar, g.oda)) return yanit(res, 400, { hata: 'Ses odası yok' });
+      let ben = sesteki.get(id);
+      if (ben && ben.ad !== ad) return yanit(res, 400, { hata: 'Geçersiz' });
+      if (!ben) sesteki.set(id, ben = { ad, oda: g.oda, gelen: [] });
+      ben.t = simdi;
+      for (const x of Array.isArray(g.sinyaller) ? g.sinyaller.slice(0, 20) : []) {
+        const h = sesteki.get(x.kime);
+        if (h && h.oda === ben.oda && h.gelen.length < 50) h.gelen.push({ kimden: id, sdp: x.sdp });
+      }
+      const uyeler = [...sesteki].filter(([k, u]) => k !== id && u.oda === ben.oda).map(([k, u]) => ({ id: k, ad: u.ad }));
+      return yanit(res, 200, { uyeler, gelen: ben.gelen.splice(0) });
     }
     yanit(res, 404, { hata: 'Yok' });
   } catch (e) {
