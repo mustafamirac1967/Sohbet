@@ -90,7 +90,7 @@ const SW = `self.addEventListener('fetch', e => {});`;
 
 const SAYFA = `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b0b10"><link rel="manifest" href="/manifest.json"><title>Sohbet</title>
+<meta name="theme-color" content="#0b0b10"><link rel="manifest" href="/manifest.json"><title>Sohbet 2</title>
 <style>
 :root{color-scheme:light dark}
 body{margin:0;height:100dvh;display:flex;flex-direction:column;font-family:system-ui,sans-serif}
