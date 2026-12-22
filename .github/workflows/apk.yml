@@ -24,7 +24,7 @@ jobs:
           android {
             namespace 'com.sohbet.app'
             compileSdk 34
-            defaultConfig { applicationId 'com.sohbet.app'; minSdk 24; targetSdk 34; versionCode 4; versionName '4.0' }
+            defaultConfig { applicationId 'com.sohbet.app'; minSdk 24; targetSdk 34; versionCode 5; versionName '5.0' }
           }
           EOF
           cat > app/src/main/AndroidManifest.xml <<'EOF'
@@ -57,6 +57,13 @@ jobs:
           import android.webkit.*;
 
           public class MainActivity extends Activity {
+            @Override public void onWindowFocusChanged(boolean odak) {
+              super.onWindowFocusChanged(odak);
+              if (odak) getWindow().getDecorView().setSystemUiVisibility(
+                  android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+                  | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                  | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+            }
             ValueCallback<Uri[]> secim;
             @Override protected void onActivityResult(int istek, int sonuc, Intent veri) {
               if (istek == 2 && secim != null) {
