@@ -131,7 +131,17 @@ video{animation:buyu .3s ease-out}
 #mesajlar img{display:block;max-width:min(100%,360px);border-radius:8px}
 #mesajlar p button{min-height:30px;padding:2px 8px;margin:2px}
 #renk{flex:0 0 56px;height:44px;padding:2px}
-@media (min-width:700px){#uygulama>nav:last-of-type{flex-wrap:wrap}}
+#altmenu{display:none}
+#altmenu.acik{display:grid;grid-template-columns:repeat(3,1fr);margin:0 8px;border:1px solid #39ffb0;border-radius:16px;max-height:45vh;overflow-y:auto;animation:ekranac .3s cubic-bezier(.2,1.3,.4,1)}
+#altmenu button,#altmenu input{min-height:64px;min-width:0;width:100%;box-sizing:border-box;padding:4px;font-size:13px;white-space:normal}
+@media (min-width:700px){
+#ust{display:flex;align-items:center;background:#12121b;flex-shrink:0}
+#ust #kanallar{flex:1;min-width:0}
+#ust #uyeler{max-width:45%;padding:8px}
+#altmenu,#altmenu.acik{display:flex;flex-wrap:wrap;justify-content:center;margin:0 8px;border:0;overflow:visible;animation:none}
+#altmenu:not(.acik)>:not(#ses):not(#sustur):not(#kamera):not(#ekran):not(#yayinses){display:none}
+#altmenu button,#altmenu input{min-height:44px;width:auto}
+}
 #uygulama:not([hidden]){animation:ekranac .5s cubic-bezier(.2,.8,.2,1)}
 #giris:not([hidden]){animation:ekranac .5s cubic-bezier(.2,.8,.2,1)}
 @keyframes ekranac{from{opacity:0;transform:translateY(24px) scale(.96)}}
@@ -169,15 +179,14 @@ body.sirayla #giris>:nth-child(n+5),body.sirayla #uygulama>:nth-child(n+5){anima
 <p id="hata"></p>
 </form>
 <div id="uygulama" hidden>
-<nav id="kanallar"></nav>
-<div id="uyeler"></div>
+<div id="ust"><nav id="kanallar"></nav><div id="uyeler"></div></div>
 <button id="ara" hidden></button>
 <div id="videolar"><video id="benim" autoplay muted playsinline hidden></video></div>
 <div id="mesajlar"></div>
 <small id="sesdurum"></small>
 <small id="yazan"></small>
-<form id="yaz"><input type="file" id="dosya" accept="image/*" hidden><button type="button" id="fotoekle">📷</button><input id="metin" placeholder="Mesaj yaz" maxlength="500" autocomplete="off"><button>Gönder</button></form>
-<nav><button id="ses">Sese katıl</button><button id="sustur" hidden>Mikrofonu kapat</button><button id="kamera" hidden>Kamerayı aç</button><button id="ekran" hidden>Ekran paylaş</button><button id="yeni">Kanal aç</button><button id="kur" hidden>Uygulamayı yükle</button><button id="efekt">Efekt sesleri: açık</button><input type="color" id="renk" value="#39ffb0" title="Ad rengin"><input id="durum" placeholder="Durumun" maxlength="40"><button id="profil">Profili kaydet</button><button id="kanalsil" hidden>Kanalı sil</button><button id="kaldir" hidden>Uygulamayı kaldır</button><button id="cik">Çıkış</button></nav>
+<form id="yaz"><input type="file" id="dosya" accept="image/*" hidden><button type="button" id="menuac" aria-label="Menü">☰</button><button type="button" id="fotoekle">📷</button><input id="metin" placeholder="Mesaj yaz" maxlength="500" autocomplete="off"><button>Gönder</button></form>
+<nav id="altmenu"><button id="ses">Sese katıl</button><button id="sustur" hidden>Mikrofonu kapat</button><button id="kamera" hidden>Kamerayı aç</button><button id="ekran" hidden>Ekran paylaş</button><button id="yayinses">Yayına ses ver: açık</button><button id="yeni">Kanal aç</button><button id="kur" hidden>Uygulamayı yükle</button><button id="efekt">Efekt sesleri: açık</button><input type="color" id="renk" value="#39ffb0" title="Ad rengin"><input id="durum" placeholder="Durumun" maxlength="40"><button id="profil">Profili kaydet</button><button id="kanalsil" hidden>Kanalı sil</button><button id="kaldir" hidden>Uygulamayı kaldır</button><button id="cik">Çıkış</button></nav>
 </div>
 <script>
 const $ = id => document.getElementById(id);
@@ -330,6 +339,14 @@ $('yeni').onclick = async () => {
   try { await iste('/kanal', { ad }); $('metin').value = ''; sec(ad); } catch (x) { alert(x.message); }
 };
 $('cik').onclick = cikis;
+const yayinYaz = () => $('yayinses').textContent = 'Yayına ses ver: ' + (yayinSesi ? 'açık' : 'kapalı');
+$('yayinses').hidden = /Android|iPhone|iPad/.test(navigator.userAgent);
+$('yayinses').onclick = () => {
+  yayinSesi = !yayinSesi; localStorage.setItem('yayinses', yayinSesi ? 'acik' : 'kapali'); yayinYaz();
+  if (tur === 'ekran') { if (!yayinSesi) yayinSesiKes(); else alert('Sesi vermek için paylaşımı durdurup yeniden başlat'); }
+};
+yayinYaz();
+$('menuac').onclick = () => { $('menuac').textContent = $('altmenu').classList.toggle('acik') ? '✕' : '☰'; };
 $('kaldir').hidden = !navigator.userAgent.includes('Electron');
 $('kaldir').onclick = () => onay('Sohbet bu bilgisayardan kaldırılsın mı? Hesabın ve mesajların silinmez.').then(t => { if (t) location.href = 'sohbet://kaldir'; });
 
@@ -353,7 +370,7 @@ function esSil(id) { const e = esler.get(id); if (e) { e.pc.close(); e.ses.remov
 function esAc(id, teklifci) {
   const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
   const ses = document.createElement('audio'); ses.autoplay = true; document.body.append(ses);
-  mik.getTracks().forEach(t => pc.addTrack(t, mik));
+  karisim.stream.getTracks().forEach(t => pc.addTrack(t, karisim.stream));
   const gor = document.createElement('video'); gor.autoplay = true; gor.playsInline = true; gor.muted = true; gor.hidden = true;
   gor.title = 'Tam ekran için dokun'; gor.onclick = () => tamGecis(gor); $('videolar').append(gor);
   pc.ontrack = e => { if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 0; (e.track.kind === 'video' ? gor : ses).srcObject = new MediaStream([e.track]); };
@@ -421,7 +438,10 @@ function sesCik() {
 $('ses').onclick = async () => {
   if (sesId) return sesCik();
   try { mik = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-  catch (e) { return alert('Mikrofona izin vermelisin'); }
+  catch (e) { mik = new MediaStream(); alert('Mikrofon açılamadı, sese mikrofonsuz katıldın'); }
+  ac2 = ac2 || new AudioContext(); ac2.resume();
+  karisim = ac2.createMediaStreamDestination(); // mikrofon + yayin sesi
+  if (mik.getAudioTracks().length) ac2.createMediaStreamSource(mik).connect(karisim);
   cal(330, 440, 659);
   oda = kanal; sesId = Math.random().toString(36).slice(2, 12);
   $('kamera').hidden = false;
@@ -441,7 +461,11 @@ function tamGecis(v) {
   a.onfinish = () => { $('videolar').style.overflow = ''; };
 }
 $('benim').onclick = () => tamGecis($('benim'));
-let vid = null, tur = '';
+let vid = null, tur = '', karisim, yayinKaynak = null, yayinParca = null, yayinSesi = localStorage.getItem('yayinses') !== 'kapali';
+function yayinSesiKes() {
+  if (!yayinKaynak) return;
+  yayinKaynak.disconnect(); yayinParca.stop(); yayinKaynak = yayinParca = null;
+}
 async function hizAyarla(g) {
   if (!g.track || g.track.kind !== 'video') return;
   const p = g.getParameters();
@@ -452,6 +476,7 @@ async function hizAyarla(g) {
 }
 function videoAyarla(t, yeniTur = '') {
   if (vid) vid.stop();
+  yayinSesiKes();
   vid = t; tur = yeniTur;
   for (const e of esler.values()) if (e.video) e.video.sender.replaceTrack(t).then(() => hizAyarla(e.video.sender)).catch(() => {});
   $('benim').srcObject = t && new MediaStream([t]); $('benim').hidden = !t;
@@ -461,19 +486,27 @@ function videoAyarla(t, yeniTur = '') {
 async function videoAc(yeniTur) {
   if (tur === yeniTur) return videoAyarla(null);
   try {
-    const a = yeniTur === 'ekran' ? await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 60, max: 60 }, width: { max: 1920 }, height: { max: 1080 } } })
+    const a = yeniTur === 'ekran' ? await navigator.mediaDevices.getDisplayMedia({ audio: yayinSesi && { restrictOwnAudio: true, echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: { frameRate: { ideal: 60, max: 60 }, width: { max: 1920 }, height: { max: 1080 } } })
       : await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
     const t = a.getVideoTracks()[0];
     if (!sesId) return t.stop();
     t.onended = () => { if (vid === t) videoAyarla(null); };
     if (yeniTur === 'ekran') t.contentHint = 'motion';
     videoAyarla(t, yeniTur);
+    const sesParcasi = a.getAudioTracks()[0];
+    if (yeniTur === 'ekran' && sesParcasi) {
+      yayinParca = sesParcasi;
+      yayinKaynak = ac2.createMediaStreamSource(new MediaStream([sesParcasi]));
+      yayinKaynak.connect(karisim);
+    }
   } catch (e) { alert('Kamera veya ekran açılamadı'); }
 }
 $('kamera').onclick = () => videoAc('kamera');
 $('ekran').onclick = () => videoAc('ekran');
 $('sustur').onclick = () => {
-  const t = mik.getAudioTracks()[0]; t.enabled = !t.enabled;
+  const t = mik.getAudioTracks()[0];
+  if (!t) return;
+  t.enabled = !t.enabled;
   t.enabled ? cal(440, 622) : cal(440, 294);
   $('sustur').textContent = t.enabled ? 'Mikrofonu kapat' : 'Mikrofonu aç';
 };
