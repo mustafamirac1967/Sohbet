@@ -139,7 +139,26 @@ video{animation:buyu .3s ease-out}
 .pencere{background:#181824;color:#eafff6;border:1px solid #39ffb0;border-radius:8px;width:min(320px,80vw);animation:ekranac .25s ease-out}
 .pencere::backdrop{background:#000a}
 .pencere div{display:flex;justify-content:flex-end;gap:8px}
+#acilis{position:fixed;inset:0;z-index:20;background:radial-gradient(circle,#12352b,#0b0b10 65%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;transition:opacity .6s,transform .6s,visibility .6s}
+#acilis.git{opacity:0;transform:scale(1.25);visibility:hidden}
+.logo{position:relative;width:110px;height:110px;border-radius:30px;background:#39ffb0;display:flex;align-items:center;justify-content:center;font-size:56px;animation:zipla .9s cubic-bezier(.2,1.6,.4,1) both}
+.logo::after{content:'';position:absolute;inset:0;border-radius:30px;border:3px solid #39ffb0;animation:halka 1.2s .6s infinite}
+.isim{display:flex;font-size:34px;font-weight:700;letter-spacing:6px}
+.isim span{animation:harf .5s both}
+.cubuk{width:180px;height:5px;border-radius:5px;background:#181824;overflow:hidden}
+.cubuk i{display:block;height:100%;background:#39ffb0;animation:dol 1.8s ease-in-out both}
+@keyframes zipla{from{transform:scale(0) rotate(-180deg)}}
+@keyframes halka{to{transform:scale(1.8);opacity:0}}
+@keyframes harf{from{opacity:0;transform:translateY(30px)}}
+@keyframes dol{from{width:0}to{width:100%}}
+@keyframes sira{from{opacity:0;transform:translateY(40px) scale(.9)}}
+body.sirayla #giris>*,body.sirayla #uygulama>*{animation:sira .6s cubic-bezier(.2,1.3,.4,1) both}
+body.sirayla #giris>:nth-child(2),body.sirayla #uygulama>:nth-child(2){animation-delay:.08s}
+body.sirayla #giris>:nth-child(3),body.sirayla #uygulama>:nth-child(3){animation-delay:.16s}
+body.sirayla #giris>:nth-child(4),body.sirayla #uygulama>:nth-child(4){animation-delay:.24s}
+body.sirayla #giris>:nth-child(n+5),body.sirayla #uygulama>:nth-child(n+5){animation-delay:.32s}
 </style></head><body>
+<div id="acilis"><div class="logo">💬</div><div class="isim"><span style="animation-delay:0.35s">S</span><span style="animation-delay:0.44s">O</span><span style="animation-delay:0.53s">H</span><span style="animation-delay:0.62s">B</span><span style="animation-delay:0.71s">E</span><span style="animation-delay:0.80s">T</span></div><div class="cubuk"><i></i></div></div>
 <form id="giris">
 <h2>Sohbet</h2>
 <input id="ad" placeholder="Kullanıcı adı" autocomplete="username">
@@ -455,6 +474,11 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); teklif = e; $
 $('kur').onclick = () => { teklif.prompt(); $('kur').hidden = true; };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 if (anahtar) ac();
+setTimeout(() => {
+  $('acilis').classList.add('git');
+  document.body.classList.add('sirayla');
+  setTimeout(() => { document.body.classList.remove('sirayla'); $('acilis').remove(); }, 1200);
+}, 2000);
 </script></body></html>`;
 
 function yanit(res, kod, govde, tur = 'application/json') {
