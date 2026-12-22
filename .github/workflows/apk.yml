@@ -1,5 +1,10 @@
 name: APK
-on: [push, workflow_dispatch]
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/apk.yml']
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -11,6 +16,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: 8.7
+      - uses: actions/checkout@v5
+      - name: Sabit imza anahtari
+        env:
+          IMZA: ${{ secrets.IMZA }}
+        run: |
+          if [ ${#IMZA} -lt 12 ]; then echo "IMZA secret en az 12 karakter olmali"; exit 1; fi
+          if [ -f imza.enc ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in imza.enc -out imza.jks -pass env:IMZA
+          else
+            keytool -genkeypair -keystore imza.jks -storetype PKCS12 -storepass "$IMZA" -alias sohbet -keyalg RSA -keysize 3072 -validity 10000 -dname CN=Sohbet
+            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in imza.jks -out imza.enc -pass env:IMZA
+            git config user.name sohbet && git config user.email sohbet@users.noreply.github.com
+            git add imza.enc && git commit -m "Imza anahtari (sifreli)" && git push
+          fi
       - name: Proje dosyalarini olustur
         run: |
           mkdir -p app/src/main/java/com/sohbet/app
@@ -24,7 +43,8 @@ jobs:
           android {
             namespace 'com.sohbet.app'
             compileSdk 34
-            defaultConfig { applicationId 'com.sohbet.app'; minSdk 24; targetSdk 34; versionCode 5; versionName '5.0' }
+            defaultConfig { applicationId 'com.sohbet.app'; minSdk 24; targetSdk 34; versionCode ${{ github.run_number }} + 100; versionName '6.0' }
+            signingConfigs { debug { storeFile file('../imza.jks'); storePassword System.getenv('IMZA'); keyAlias 'sohbet'; keyPassword System.getenv('IMZA') } }
           }
           EOF
           cat > app/src/main/AndroidManifest.xml <<'EOF'
@@ -57,6 +77,16 @@ jobs:
           import android.webkit.*;
 
           public class MainActivity extends Activity {
+            static final String ADRES = "https://github.com/mustafamirac1967/Sohbet/releases/download/apk/";
+            static final int SURUM = ${{ github.run_number }};
+            void guncellemeBak(WebView w) {
+              new Thread(() -> {
+                try (java.util.Scanner s = new java.util.Scanner(new java.net.URL(ADRES + "surum.txt").openStream())) {
+                  if (s.nextInt() > SURUM) runOnUiThread(() -> w.evaluateJavascript(
+                      "onay('🚀 Yeni uygulama sürümü var. İndirilsin mi?').then(t => t && (location.href = 'sohbet://guncelle'))", null));
+                } catch (Exception e) { }
+              }).start();
+            }
             @Override public void onWindowFocusChanged(boolean odak) {
               super.onWindowFocusChanged(odak);
               if (odak) getWindow().getDecorView().setSystemUiVisibility(
@@ -78,7 +108,17 @@ jobs:
               w.getSettings().setJavaScriptEnabled(true);
               w.getSettings().setDomStorageEnabled(true);
               w.getSettings().setMediaPlaybackRequiresUserGesture(false);
-              w.setWebViewClient(new WebViewClient());
+              w.setWebViewClient(new WebViewClient() {
+                boolean bakildi = false;
+                @Override public void onPageFinished(WebView v, String adres) {
+                  if (!bakildi && "Sohbet".equals(String.valueOf(v.getTitle()).split(" ")[0])) { bakildi = true; guncellemeBak(v); }
+                }
+                @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                  if (!"sohbet".equals(r.getUrl().getScheme())) return false;
+                  startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(ADRES + "sohbet.apk")));
+                  return true;
+                }
+              });
               w.setWebChromeClient(new WebChromeClient() {
                 @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cevap, FileChooserParams p) {
                   if (secim != null) secim.onReceiveValue(null);
@@ -98,7 +138,19 @@ jobs:
           }
           EOF
       - run: gradle assembleDebug
+        env:
+          IMZA: ${{ secrets.IMZA }}
+      - run: cp app/build/outputs/apk/debug/app-debug.apk sohbet.apk
       - uses: actions/upload-artifact@v6
         with:
           name: sohbet-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Yayinla
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          echo ${{ github.run_number }} > surum.txt
+          gh release create apk --title apk --notes guncel || true
+          gh release upload apk sohbet.apk surum.txt --clobber

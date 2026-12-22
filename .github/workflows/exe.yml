@@ -1,5 +1,10 @@
 name: EXE
-on: [push, workflow_dispatch]
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/exe.yml']
+permissions:
+  contents: write
 jobs:
   exe:
     runs-on: windows-latest
@@ -84,19 +89,48 @@ jobs:
           EOF
           node varlik.js
           cat > main.js <<'EOF'
-          const { app, BrowserWindow, session, desktopCapturer } = require('electron');
+          const { app, BrowserWindow, session, desktopCapturer, net } = require('electron');
+          const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
+          const ADRES = 'https://github.com/mustafamirac1967/Sohbet/releases/download/exe/', SURUM = __NO__;
+          async function guncellemeBak(w) {
+            try {
+              const no = Number(await (await net.fetch(ADRES + 'surum.txt', { cache: 'no-store' })).text());
+              if (!(no > SURUM) || !await w.webContents.executeJavaScript("onay('🚀 Yeni uygulama sürümü var. İndirip kurulsun mu?')")) return;
+              const c = await net.fetch(ADRES + 'Sohbet-kurulum.exe');
+              if (!c.ok) return;
+              const yol = path.join(app.getPath('temp'), 'Sohbet-kurulum.exe');
+              fs.writeFileSync(yol, Buffer.from(await c.arrayBuffer()));
+              spawn(yol, [], { detached: true, stdio: 'ignore' }).unref();
+              app.quit();
+            } catch (e) {}
+          }
           app.whenReady().then(() => {
             session.defaultSession.setDisplayMediaRequestHandler((istek, cevap) => {
               desktopCapturer.getSources({ types: ['screen'] }).then(k => cevap({ video: k[0] }));
             });
             const w = new BrowserWindow({ width: 900, height: 700, autoHideMenuBar: true, fullscreen: true, backgroundColor: '#0b0b10' });
             w.loadURL('https://sohbet-0l70.onrender.com');
+            let bakildi = false;
+            w.webContents.on('did-finish-load', () => {
+              if (!bakildi && w.getTitle().startsWith('Sohbet')) { bakildi = true; guncellemeBak(w); }
+            });
           });
           app.on('window-all-closed', () => app.quit());
           EOF
+          sed -i "s/__NO__/${{ github.run_number }}/" main.js
           npm install
           npx electron-builder --win --publish never
+          cp dist/*.exe ../Sohbet-kurulum.exe
       - uses: actions/upload-artifact@v6
         with:
           name: sohbet-pc
           path: pc/dist/*.exe
+      - name: Yayinla
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          echo ${{ github.run_number }} > surum.txt
+          gh release create exe --title exe --notes guncel || true
+          gh release upload exe Sohbet-kurulum.exe surum.txt --clobber
