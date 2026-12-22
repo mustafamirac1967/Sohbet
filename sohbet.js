@@ -48,7 +48,7 @@ const SW = `self.addEventListener('fetch', e => {});`;
 
 const SAYFA = `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f766e"><link rel="manifest" href="/manifest.json"><title>Sohbet</title>
+<meta name="theme-color" content="#0b0b10"><link rel="manifest" href="/manifest.json"><title>Sohbet</title>
 <style>
 :root{color-scheme:light dark}
 body{margin:0;height:100dvh;display:flex;flex-direction:column;font-family:system-ui,sans-serif}
@@ -63,6 +63,15 @@ nav button{white-space:nowrap}
 #videolar{display:flex;gap:6px;overflow-x:auto;flex-shrink:0}
 video{width:min(80%,420px);max-height:35vh;background:#000;border-radius:8px}
 [hidden]{display:none!important}
+/* neon tema */
+:root{color-scheme:dark}
+body{background:#0b0b10;color:#eafff6;font-family:ui-monospace,monospace}
+button,input{background:#181824;color:#eafff6;border:1px solid #2c3b37;border-radius:4px;min-height:44px}
+button:active,.secili{background:#39ffb0;color:#06130e;border-color:#39ffb0}
+input:focus{outline:2px solid #39ffb0}
+#mesajlar b{color:#39ffb0}
+video{object-fit:contain;cursor:pointer}
+video.tam{position:fixed;inset:0;width:100%;height:100%;max-height:none;z-index:9;border-radius:0}
 </style></head><body>
 <form id="giris">
 <h2>Sohbet</h2>
@@ -151,9 +160,12 @@ function esAc(id, teklifci) {
   const ses = document.createElement('audio'); ses.autoplay = true; document.body.append(ses);
   mik.getTracks().forEach(t => pc.addTrack(t, mik));
   const gor = document.createElement('video'); gor.autoplay = true; gor.playsInline = true; gor.muted = true; gor.hidden = true;
-  gor.onclick = () => gor.requestFullscreen && gor.requestFullscreen(); $('videolar').append(gor);
-  pc.ontrack = e => { (e.track.kind === 'video' ? gor : ses).srcObject = new MediaStream([e.track]); };
-  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed') esSil(id); };
+  gor.title = 'Tam ekran için dokun'; gor.onclick = () => gor.classList.toggle('tam'); $('videolar').append(gor);
+  pc.ontrack = e => { if ('jitterBufferTarget' in e.receiver) e.receiver.jitterBufferTarget = 0; (e.track.kind === 'video' ? gor : ses).srcObject = new MediaStream([e.track]); };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'failed') return esSil(id);
+    if (pc.connectionState === 'connected') pc.getSenders().forEach(hizAyarla);
+  };
   const es = { pc, ses, gor };
   if (teklifci) es.video = pc.addTransceiver(vid || 'video', { direction: 'sendrecv' });
   esler.set(id, es); return es;
@@ -168,6 +180,7 @@ async function sdpGonder(id, pc, aciklama) {
   giden.push({ kime: id, sdp: pc.localDescription });
 }
 async function sesDongu() {
+  document.querySelectorAll('video.tam[hidden]').forEach(v => v.classList.remove('tam'));
   if (!sesId || sesMesgul) return;
   sesMesgul = true;
   const id = sesId, gonder = giden.splice(0);
@@ -214,10 +227,18 @@ $('ses').onclick = async () => {
   $('ses').textContent = 'Sesten çık'; $('sustur').hidden = false; $('sustur').textContent = 'Mikrofonu kapat';
 };
 let vid = null, tur = '';
+async function hizAyarla(g) {
+  if (!g.track || g.track.kind !== 'video') return;
+  const p = g.getParameters();
+  if (!p.encodings || !p.encodings.length) return;
+  p.encodings[0].maxFramerate = 60;
+  p.encodings[0].maxBitrate = 6000000;
+  try { await g.setParameters(p); } catch (e) {}
+}
 function videoAyarla(t, yeniTur = '') {
   if (vid) vid.stop();
   vid = t; tur = yeniTur;
-  for (const e of esler.values()) if (e.video) e.video.sender.replaceTrack(t).catch(() => {});
+  for (const e of esler.values()) if (e.video) e.video.sender.replaceTrack(t).then(() => hizAyarla(e.video.sender)).catch(() => {});
   $('benim').srcObject = t && new MediaStream([t]); $('benim').hidden = !t;
   $('kamera').textContent = tur === 'kamera' ? 'Kamerayı kapat' : 'Kamerayı aç';
   $('ekran').textContent = tur === 'ekran' ? 'Paylaşımı durdur' : 'Ekran paylaş';
@@ -225,11 +246,12 @@ function videoAyarla(t, yeniTur = '') {
 async function videoAc(yeniTur) {
   if (tur === yeniTur) return videoAyarla(null);
   try {
-    const a = yeniTur === 'ekran' ? await navigator.mediaDevices.getDisplayMedia({ video: true })
+    const a = yeniTur === 'ekran' ? await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 60, max: 60 }, width: { max: 1920 }, height: { max: 1080 } } })
       : await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
     const t = a.getVideoTracks()[0];
     if (!sesId) return t.stop();
     t.onended = () => { if (vid === t) videoAyarla(null); };
+    if (yeniTur === 'ekran') t.contentHint = 'motion';
     videoAyarla(t, yeniTur);
   } catch (e) { alert('Kamera veya ekran açılamadı'); }
 }
