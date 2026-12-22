@@ -130,7 +130,8 @@ video{animation:buyu .3s ease-out}
 #uyeler button{white-space:nowrap}
 #mesajlar img{display:block;max-width:min(100%,360px);border-radius:8px}
 #mesajlar p button{min-height:30px;padding:2px 8px;margin:2px}
-#renk{width:56px;padding:2px}
+#renk{flex:0 0 56px;height:44px;padding:2px}
+@media (min-width:700px){#uygulama>nav:last-of-type{flex-wrap:wrap}}
 </style></head><body>
 <form id="giris">
 <h2>Sohbet</h2>
