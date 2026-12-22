@@ -215,7 +215,8 @@ function cikis() {
 function ac() { $('giris').hidden = true; $('uygulama').hidden = false; sec('genel'); }
 function sec(k) { kanal = k; son = 0; duzenlenen = null; $('mesajlar').replaceChildren(); yenile(); }
 
-let zil = 0, ben = '', admin = false, renkler = {}, duzenlenen = null, yazdi = 0, yeniler = 0, secili = null;
+const surumum = '__SURUM__';
+let sorulanZaman = 0, zil = 0, ben = '', admin = false, renkler = {}, duzenlenen = null, yazdi = 0, yeniler = 0, secili = null;
 async function islem(yol, veriler) {
   try { await iste(yol, veriler); secili = null; yenile(); } catch (x) { alert(x.message); }
 }
@@ -249,6 +250,10 @@ async function yenile() {
     const j = await iste('/mesajlar?kanal=' + encodeURIComponent(k) + '&sonra=' + son + (Date.now() - yazdi < 2000 ? '&yaz=1' : ''));
     if (k === kanal) {
       ben = j.ben; admin = j.yonetici;
+      if (j.surum !== surumum && Date.now() - sorulanZaman > 300000) {
+        sorulanZaman = Date.now();
+        onay('🚀 Yeni güncelleme var! Tamam dersen uygulama yenilenir.').then(t => t && location.reload());
+      }
       renkler = Object.fromEntries(j.uyeler.map(u => [u.ad, u.renk]));
       $('kanalsil').hidden = !admin || k === 'genel' || k[0] === '@';
       $('kanallar').replaceChildren(...j.kanallar.map(x => {
@@ -481,6 +486,8 @@ setTimeout(() => {
 }, 2000);
 </script></body></html>`;
 
+const SURUM = crypto.createHash('sha1').update(SAYFA).digest('hex').slice(0, 10);
+
 function yanit(res, kod, govde, tur = 'application/json') {
   res.writeHead(kod, { 'Content-Type': tur, 'Cache-Control': 'no-store' });
   res.end(tur === 'application/json' ? JSON.stringify(govde) : govde);
@@ -502,7 +509,7 @@ const sunucu = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x'), yol = url.pathname;
     if (req.method === 'GET') {
-      if (yol === '/') return yanit(res, 200, SAYFA, 'text/html; charset=utf-8');
+      if (yol === '/') return yanit(res, 200, SAYFA.replace('__SURUM__', SURUM), 'text/html; charset=utf-8');
       if (yol === '/manifest.json') return yanit(res, 200, MANIFEST, 'application/manifest+json');
       if (yol === '/sw.js') return yanit(res, 200, SW, 'text/javascript');
       if (yol === '/192.png') return yanit(res, 200, IKON192, 'image/png');
@@ -560,7 +567,7 @@ const sunucu = http.createServer(async (req, res) => {
       const yazanlar = [...yaziyor].filter(([x, y]) => x !== ad && simdi - y.t < 4000 && (k[0] === '@' ? x === k.slice(1) && y.k === '@' + ad : y.k === k)).map(([x]) => x);
       const sestekiler = [...sesteki.values()].filter(u => simdi - u.t < 8000);
       const arayanlar = sestekiler.filter(u => u.ad !== ad && u.oda[0] === '@' && u.oda.slice(1).split('|').includes(ad) && !sestekiler.some(x => x.ad === ad && x.oda === u.oda)).map(u => u.ad);
-      return yanit(res, 200, { arayanlar, ben: ad, yonetici: ad === yonetici(), kanallar: Object.keys(veri.kanallar), uyeler, yazanlar,
+      return yanit(res, 200, { surum: SURUM, arayanlar, ben: ad, yonetici: ad === yonetici(), kanallar: Object.keys(veri.kanallar), uyeler, yazanlar,
         yeni: veri.okunmadi[ad] || [], mesajlar: l.filter(m => (m.v || m.id) > sonra) });
     }
     if (req.method === 'POST' && yol === '/gonder') {
