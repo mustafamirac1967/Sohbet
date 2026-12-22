@@ -1,0 +1,37 @@
+name: EXE
+on: [push, workflow_dispatch]
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: PC uygulamasini derle
+        shell: bash
+        run: |
+          mkdir pc && cd pc
+          cat > package.json <<'EOF'
+          {
+            "name": "sohbet",
+            "version": "1.0.0",
+            "main": "main.js",
+            "author": "sohbet",
+            "devDependencies": { "electron": "38.0.0", "electron-builder": "26.0.12" },
+            "build": { "appId": "com.sohbet.app", "productName": "Sohbet", "win": { "target": "nsis" } }
+          }
+          EOF
+          cat > main.js <<'EOF'
+          const { app, BrowserWindow } = require('electron');
+          app.whenReady().then(() => {
+            const w = new BrowserWindow({ width: 900, height: 700, autoHideMenuBar: true });
+            w.loadURL('https://sohbet-0l70.onrender.com');
+          });
+          app.on('window-all-closed', () => app.quit());
+          EOF
+          npm install
+          npx electron-builder --win --publish never
+      - uses: actions/upload-artifact@v6
+        with:
+          name: sohbet-pc
+          path: pc/dist/*.exe
