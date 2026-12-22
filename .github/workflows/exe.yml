@@ -24,9 +24,7 @@ jobs:
             "author": "sohbet",
             "devDependencies": { "electron": "38.0.0", "electron-builder": "26.0.12" },
             "build": { "appId": "com.sohbet.app", "productName": "Sohbet", "win": { "target": "nsis", "icon": "build/icon.ico" },
-            "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "language": "1055", "installerLanguages": ["tr_TR"],
-              "include": "build/installer.nsh", "installerSidebar": "build/yan.bmp", "uninstallerSidebar": "build/yan.bmp",
-              "installerHeader": "build/ust.bmp", "warningsAsErrors": false } }
+            "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": false, "include": "build/installer.nsh", "warningsAsErrors": false } }
           }
           EOF
           cat > varlik.js <<'EOF'
@@ -73,19 +71,21 @@ jobs:
           fs.writeFileSync('build/icon.ico', Buffer.concat([ico, png]));
           bmp('build/yan.bmp', 164, 314);
           bmp('build/ust.bmp', 150, 57);
-          fs.writeFileSync('build/installer.nsh', '\ufeff' + `!define MUI_BGCOLOR "0B0B10"
-          !define MUI_TEXTCOLOR "EAFFF6"
-          !macro customWelcomePage
-            !define MUI_WELCOMEPAGE_TITLE "Sohbet'e hoş geldin"
-            !define MUI_WELCOMEPAGE_TEXT "Mesaj, sesli arama, kamera ve ekran paylaşımı. Kurmak için İleri'ye bas."
-            !insertmacro MUI_PAGE_WELCOME
+          bmp('build/acilis.bmp', 420, 260);
+          fs.writeFileSync('build/installer.nsh', '\ufeff' + String.raw`!macro customInit
+            InitPluginsDir
+            File /oname=$PLUGINSDIR\acilis.bmp "@{BUILD_RESOURCES_DIR}\acilis.bmp"
+            advsplash::show 1800 400 400 -1 $PLUGINSDIR\acilis
+            Pop $0
+            SetSilent silent
           !macroend
-          !macro customUnWelcomePage
-            !define MUI_WELCOMEPAGE_TITLE "Sohbet kaldırılıyor"
-            !define MUI_WELCOMEPAGE_TEXT "Hesabın ve mesajların silinmez. İstediğin zaman yeniden kurabilirsin."
-            !insertmacro MUI_UNPAGE_WELCOME
+          !macro customInstall
+            Exec '"$INSTDIR\Sohbet.exe"'
           !macroend
-          `);
+          !macro customUnInit
+            SetSilent silent
+          !macroend
+          `.replace(/@/g, '$'));
           EOF
           node varlik.js
           cat > main.js <<'EOF'
@@ -111,6 +111,12 @@ jobs:
             const w = new BrowserWindow({ width: 900, height: 700, autoHideMenuBar: true, fullscreen: true, backgroundColor: '#0b0b10' });
             w.loadURL('https://sohbet-0l70.onrender.com');
             let bakildi = false;
+            w.webContents.on('will-navigate', (olay, adres) => {
+              if (!adres.startsWith('sohbet://kaldir')) return;
+              olay.preventDefault();
+              spawn(path.join(path.dirname(app.getPath('exe')), 'Uninstall Sohbet.exe'), [], { detached: true, stdio: 'ignore' }).unref();
+              app.quit();
+            });
             w.webContents.on('did-finish-load', () => {
               if (!bakildi && w.getTitle().startsWith('Sohbet')) { bakildi = true; guncellemeBak(w); }
             });
