@@ -8,11 +8,37 @@ let veri = { davet: crypto.randomBytes(4).toString('hex'), kullanicilar: {}, otu
   kanallar: { genel: [], oyun: [], muzik: [] }, sira: 0 };
 if (fs.existsSync(DOSYA)) veri = JSON.parse(fs.readFileSync(DOSYA, 'utf8'));
 if (process.env.DAVET) veri.davet = process.env.DAVET;
+// Kalici veritabani (Upstash Redis). Ayarlar yoksa veri.json kullanilir.
+const DB_URL = process.env.UPSTASH_REDIS_REST_URL, DB_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
+async function db(komut) {
+  const c = await fetch(DB_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + DB_TOKEN },
+    body: JSON.stringify(komut), signal: AbortSignal.timeout(10000) });
+  const j = await c.json();
+  if (!c.ok || j.error) throw new Error(j.error || c.status);
+  return j.result;
+}
+let bekleyen = null, yazma = Promise.resolve();
+function yaz() {
+  clearTimeout(bekleyen); bekleyen = null;
+  yazma = yazma.then(() => db(['SET', 'sohbet', JSON.stringify(veri)]))
+    .catch(e => { console.error('Veritabani yazilamadi:', e.message); kaydet(); });
+  return yazma;
+}
 function kaydet() {
+  if (DB_URL) { if (!bekleyen) bekleyen = setTimeout(yaz, 2000); return; }
   fs.writeFileSync(DOSYA + '.tmp', JSON.stringify(veri));
   fs.renameSync(DOSYA + '.tmp', DOSYA);
 }
-kaydet();
+async function yukle() {
+  if (DB_URL) {
+    const eski = await db(['GET', 'sohbet']); // okunamazsa sunucu baslamaz, veri ezilmez
+    if (eski) veri = JSON.parse(eski);
+    if (process.env.DAVET) veri.davet = process.env.DAVET;
+    console.log('Veritabani bagli');
+  } else console.log('Veritabani YOK: veriler kalici degil olabilir');
+  kaydet();
+}
+process.on('SIGTERM', () => (bekleyen ? yaz() : yazma).finally(() => process.exit(0)));
 const var_mi = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const denemeler = new Map();
 const sesteki = new Map(); // ses odasindakiler (bellekte)
@@ -90,6 +116,7 @@ video{animation:buyu .3s ease-out}
 <input id="ad" placeholder="Kullanıcı adı" autocomplete="username">
 <input id="sifre" type="password" placeholder="Şifre (en az 6)" autocomplete="current-password">
 <input id="davet" placeholder="Davet kodu (yalnız kayıt için)">
+<label><input type="checkbox" id="hatirla" style="min-height:0"> Beni hatırla (otomatik giriş)</label>
 <button value="giris">Giriş yap</button><button value="kayit">Kayıt ol</button>
 <p id="hata"></p>
 </form>
@@ -103,7 +130,7 @@ video{animation:buyu .3s ease-out}
 </div>
 <script>
 const $ = id => document.getElementById(id);
-let anahtar = localStorage.getItem('anahtar'), kanal = 'genel', son = 0, mesgul = false, teklif;
+let anahtar = localStorage.getItem('anahtar') || sessionStorage.getItem('anahtar'), kanal = 'genel', son = 0, mesgul = false, teklif;
 
 async function iste(yol, govde) {
   const c = await fetch(yol, { method: govde ? 'POST' : 'GET',
@@ -115,7 +142,7 @@ async function iste(yol, govde) {
 }
 function cikis() {
   sesCik();
-  anahtar = null; localStorage.removeItem('anahtar');
+  anahtar = null; localStorage.removeItem('anahtar'); sessionStorage.removeItem('anahtar');
   $('uygulama').hidden = true; $('giris').hidden = false;
 }
 function ac() { $('giris').hidden = true; $('uygulama').hidden = false; sec('genel'); }
@@ -149,7 +176,10 @@ $('giris').onsubmit = async e => {
   e.preventDefault(); $('hata').textContent = '';
   try {
     const j = await iste('/' + e.submitter.value, { ad: $('ad').value, sifre: $('sifre').value, davet: $('davet').value });
-    anahtar = j.anahtar; localStorage.setItem('anahtar', anahtar); ac();
+    anahtar = j.anahtar;
+    if (e.submitter.value === 'kayit' && !$('hatirla').checked)
+      $('hatirla').checked = confirm('Kayıt tamam! Beni hatırla açılsın mı? Açarsan bir dahaki sefere otomatik girersin.');
+    ($('hatirla').checked ? localStorage : sessionStorage).setItem('anahtar', anahtar); ac();
   } catch (x) { $('hata').textContent = x.message; }
 };
 $('yaz').onsubmit = async e => {
@@ -319,7 +349,7 @@ function oturumAc(res, ad) {
   yanit(res, 200, { anahtar });
 }
 
-http.createServer(async (req, res) => {
+const sunucu = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x'), yol = url.pathname;
     if (req.method === 'GET') {
@@ -399,5 +429,7 @@ http.createServer(async (req, res) => {
   } catch (e) {
     yanit(res, 400, { hata: 'Geçersiz istek' });
   }
-}).listen(process.env.PORT || 3000, () =>
-  console.log('Hazir: http://localhost:' + (process.env.PORT || 3000) + '\nDavet kodu: ' + veri.davet));
+});
+yukle().then(() => sunucu.listen(process.env.PORT || 3000, () =>
+  console.log('Hazir: http://localhost:' + (process.env.PORT || 3000) + '\nDavet kodu: ' + veri.davet)))
+  .catch(e => { console.error('Veritabanina baglanilamadi:', e.message); process.exit(1); });
