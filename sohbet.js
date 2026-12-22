@@ -132,6 +132,13 @@ video{animation:buyu .3s ease-out}
 #mesajlar p button{min-height:30px;padding:2px 8px;margin:2px}
 #renk{flex:0 0 56px;height:44px;padding:2px}
 @media (min-width:700px){#uygulama>nav:last-of-type{flex-wrap:wrap}}
+#uygulama:not([hidden]){animation:ekranac .5s cubic-bezier(.2,.8,.2,1)}
+#giris:not([hidden]){animation:ekranac .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes ekranac{from{opacity:0;transform:translateY(24px) scale(.96)}}
+#ara{margin:4px 8px;animation:nabiz 1s infinite}
+.pencere{background:#181824;color:#eafff6;border:1px solid #39ffb0;border-radius:8px;width:min(320px,80vw);animation:ekranac .25s ease-out}
+.pencere::backdrop{background:#000a}
+.pencere div{display:flex;justify-content:flex-end;gap:8px}
 </style></head><body>
 <form id="giris">
 <h2>Sohbet</h2>
@@ -145,6 +152,7 @@ video{animation:buyu .3s ease-out}
 <div id="uygulama" hidden>
 <nav id="kanallar"></nav>
 <div id="uyeler"></div>
+<button id="ara" hidden></button>
 <div id="videolar"><video id="benim" autoplay muted playsinline hidden></video></div>
 <div id="mesajlar"></div>
 <small id="sesdurum"></small>
@@ -154,6 +162,22 @@ video{animation:buyu .3s ease-out}
 </div>
 <script>
 const $ = id => document.getElementById(id);
+function pencere(yazi, soru) {
+  return new Promise(tamam => {
+    const k = document.createElement('dialog'), p = document.createElement('p'), alt = document.createElement('div');
+    k.className = 'pencere'; p.textContent = yazi;
+    const ekle = (ad, deger, sinif) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = ad; b.className = sinif;
+      b.onclick = () => { k.close(); k.remove(); tamam(deger); }; alt.append(b);
+    };
+    if (soru) ekle('Vazgeç', false, '');
+    ekle('Tamam', true, 'secili');
+    k.oncancel = () => { k.remove(); tamam(false); };
+    k.append(p, alt); document.body.append(k); k.showModal();
+  });
+}
+const onay = yazi => pencere(yazi, true);
+window.alert = yazi => { pencere(yazi); };
 let anahtar = localStorage.getItem('anahtar') || sessionStorage.getItem('anahtar'), kanal = 'genel', son = 0, mesgul = false, teklif;
 
 async function iste(yol, govde) {
@@ -172,7 +196,7 @@ function cikis() {
 function ac() { $('giris').hidden = true; $('uygulama').hidden = false; sec('genel'); }
 function sec(k) { kanal = k; son = 0; duzenlenen = null; $('mesajlar').replaceChildren(); yenile(); }
 
-let ben = '', admin = false, renkler = {}, duzenlenen = null, yazdi = 0, yeniler = 0, secili = null;
+let zil = 0, ben = '', admin = false, renkler = {}, duzenlenen = null, yazdi = 0, yeniler = 0, secili = null;
 async function islem(yol, veriler) {
   try { await iste(yol, veriler); secili = null; yenile(); } catch (x) { alert(x.message); }
 }
@@ -193,7 +217,7 @@ function mesajCiz(m) {
     const s = document.createElement('span'); s.style.display = 'block';
     for (const e of ['👍', '❤️', '😂']) s.append(dugme(e, () => islem('/islem', { kanal, id: m.id, tur: e })));
     if (m.ad === ben) s.append(dugme('Düzenle', () => { duzenlenen = m.id; $('metin').value = m.metin; $('metin').focus(); }));
-    if (m.ad === ben || admin) s.append(dugme('Sil', () => confirm('Mesaj silinsin mi?') && islem('/islem', { kanal, id: m.id, tur: 'sil' })));
+    if (m.ad === ben || admin) s.append(dugme('Sil', () => onay('Mesaj silinsin mi?').then(t => t && islem('/islem', { kanal, id: m.id, tur: 'sil' }))));
     p.append(s);
   };
   return p;
@@ -214,11 +238,18 @@ async function yenile() {
       $('uyeler').replaceChildren(...j.uyeler.filter(u => u.ad !== ben).map(u => {
         const b = dugme((u.acik ? '🟢 ' : '⚫ ') + u.ad + (u.durum ? ' · ' + u.durum : '') + (j.yeni.includes(u.ad) ? ' 🔴' : ''), () => sec('@' + u.ad));
         b.className = kanal === '@' + u.ad ? 'secili' : '';
-        if (admin && kanal === '@' + u.ad) b.append(dugme('Engelle', () => confirm(u.ad + ' engellensin mi?') && islem('/engelle', { ad: u.ad }).then(() => sec('genel'))));
+        if (admin && kanal === '@' + u.ad) b.append(dugme('Engelle', () => onay(u.ad + ' engellensin mi?').then(t => t && islem('/engelle', { ad: u.ad }).then(() => sec('genel')))));
         return b;
       }));
       if (j.yeni.length > yeniler) cal(1319, 988, 1319);
       yeniler = j.yeni.length;
+      const arayan = j.arayanlar[0];
+      $('ara').hidden = !arayan;
+      if (arayan) {
+        $('ara').textContent = '📞 ' + arayan + ' seni arıyor · Katıl';
+        $('ara').onclick = () => { sesCik(); sec('@' + arayan); $('ses').click(); };
+        if (Date.now() - zil > 3000) { zil = Date.now(); cal(659, 880, 659, 880); }
+      }
       $('yazan').textContent = j.yazanlar.length ? j.yazanlar.join(', ') + ' yazıyor...' : '';
       if (son && j.mesajlar.some(m => m.id > son && m.ad !== ben)) cal(988, 1319);
       for (const m of j.mesajlar) {
@@ -239,7 +270,7 @@ $('giris').onsubmit = async e => {
     const j = await iste('/' + e.submitter.value, { ad: $('ad').value, sifre: $('sifre').value, davet: $('davet').value });
     anahtar = j.anahtar;
     if (e.submitter.value === 'kayit' && !$('hatirla').checked)
-      $('hatirla').checked = confirm('Kayıt tamam! Beni hatırla açılsın mı? Açarsan bir dahaki sefere otomatik girersin.');
+      $('hatirla').checked = await onay('Kayıt tamam! Beni hatırla açılsın mı? Açarsan bir dahaki sefere otomatik girersin.');
     ($('hatirla').checked ? localStorage : sessionStorage).setItem('anahtar', anahtar); ac();
   } catch (x) { $('hata').textContent = x.message; }
 };
@@ -268,7 +299,7 @@ $('dosya').onchange = async () => {
   $('dosya').value = '';
 };
 $('profil').onclick = () => islem('/profil', { renk: $('renk').value, durum: $('durum').value });
-$('kanalsil').onclick = () => confirm('Kanal silinsin mi?') && islem('/kanalsil', { ad: kanal }).then(() => sec('genel'));
+$('kanalsil').onclick = () => onay('Kanal silinsin mi?').then(t => t && islem('/kanalsil', { ad: kanal }).then(() => sec('genel')));
 $('yeni').onclick = async () => {
   const ad = $('metin').value.trim();
   if (!ad) return alert('Önce mesaj kutusuna kanal adını yaz, sonra Kanal aç düğmesine bas');
@@ -346,7 +377,7 @@ async function sesDongu() {
       }
       sesdekiler = simdiki;
       for (const u of j.uyeler) if (esler.has(u.id)) esler.get(u.id).gor.hidden = !u.gor;
-      $('sesdurum').textContent = 'Seste (#' + oda + '): sen' + j.uyeler.map(u => ', ' + u.ad).join('');
+      $('sesdurum').textContent = (oda[0] === '@' ? 'Özel arama (' + oda.slice(1) + '): sen' : 'Seste (#' + oda + '): sen') + j.uyeler.map(u => ', ' + u.ad).join('');
     }
   } catch (e) {}
   sesMesgul = false;
@@ -363,7 +394,6 @@ function sesCik() {
 }
 $('ses').onclick = async () => {
   if (sesId) return sesCik();
-  if (kanal[0] === '@') return alert('Sesli sohbet için önce bir # kanal seç');
   try { mik = await navigator.mediaDevices.getUserMedia({ audio: true }); }
   catch (e) { return alert('Mikrofona izin vermelisin'); }
   cal(330, 440, 659);
@@ -504,7 +534,9 @@ const sunucu = http.createServer(async (req, res) => {
       const uyeler = Object.keys(veri.kullanicilar).filter(x => !(veri.yasak && veri.yasak[x])).map(x => ({ ad: x,
         acik: simdi - (cevrimici.get(x) || 0) < 8000, renk: veri.kullanicilar[x].renk, durum: veri.kullanicilar[x].durum }));
       const yazanlar = [...yaziyor].filter(([x, y]) => x !== ad && simdi - y.t < 4000 && (k[0] === '@' ? x === k.slice(1) && y.k === '@' + ad : y.k === k)).map(([x]) => x);
-      return yanit(res, 200, { ben: ad, yonetici: ad === yonetici(), kanallar: Object.keys(veri.kanallar), uyeler, yazanlar,
+      const sestekiler = [...sesteki.values()].filter(u => simdi - u.t < 8000);
+      const arayanlar = sestekiler.filter(u => u.ad !== ad && u.oda[0] === '@' && u.oda.slice(1).split('|').includes(ad) && !sestekiler.some(x => x.ad === ad && x.oda === u.oda)).map(u => u.ad);
+      return yanit(res, 200, { arayanlar, ben: ad, yonetici: ad === yonetici(), kanallar: Object.keys(veri.kanallar), uyeler, yazanlar,
         yeni: veri.okunmadi[ad] || [], mesajlar: l.filter(m => (m.v || m.id) > sonra) });
     }
     if (req.method === 'POST' && yol === '/gonder') {
@@ -577,10 +609,16 @@ const sunucu = http.createServer(async (req, res) => {
       const id = String(g.id || ''), simdi = Date.now();
       for (const [k, u] of sesteki) if (simdi - u.t > 8000) sesteki.delete(k);
       if (g.cik) { sesteki.delete(id); return yanit(res, 200, {}); }
-      if (!/^[a-z0-9]{6,20}$/.test(id) || !var_mi(veri.kanallar, g.oda)) return yanit(res, 400, { hata: 'Ses odası yok' });
+      if (!/^[a-z0-9]{6,20}$/.test(id) || (typeof g.oda !== 'string')) return yanit(res, 400, { hata: 'Ses odası yok' });
+      let odaAdi = g.oda;
+      if (g.oda[0] === '@') {
+        const o = g.oda.slice(1);
+        if (o === ad || !var_mi(veri.kullanicilar, o)) return yanit(res, 400, { hata: 'Kullanıcı yok' });
+        odaAdi = '@' + [ad, o].sort().join('|');
+      } else if (!var_mi(veri.kanallar, g.oda)) return yanit(res, 400, { hata: 'Ses odası yok' });
       let ben = sesteki.get(id);
       if (ben && ben.ad !== ad) return yanit(res, 400, { hata: 'Geçersiz' });
-      if (!ben) sesteki.set(id, ben = { ad, oda: g.oda, gelen: [] });
+      if (!ben) sesteki.set(id, ben = { ad, oda: odaAdi, gelen: [] });
       ben.t = simdi; ben.gor = !!g.gor;
       for (const x of Array.isArray(g.sinyaller) ? g.sinyaller.slice(0, 20) : []) {
         const h = sesteki.get(x.kime);
