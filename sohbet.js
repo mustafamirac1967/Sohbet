@@ -72,6 +72,18 @@ input:focus{outline:2px solid #39ffb0}
 #mesajlar b{color:#39ffb0}
 video{object-fit:contain;cursor:pointer}
 video.tam{position:fixed;inset:0;width:100%;height:100%;max-height:none;z-index:9;border-radius:0}
+/* animasyonlar */
+#mesajlar p{animation:gel .25s ease-out}
+@keyframes gel{from{opacity:0;transform:translateY(10px)}}
+button{transition:transform .1s,background .2s,box-shadow .2s}
+button:hover{box-shadow:0 0 10px #39ffb066}
+button:active{transform:scale(.93)}
+video{animation:buyu .3s ease-out}
+@keyframes buyu{from{opacity:0;transform:scale(.85)}}
+#giris{animation:gel .4s ease-out}
+#sesdurum:not(:empty){animation:nabiz 1.6s infinite}
+@keyframes nabiz{50%{opacity:.5}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <form id="giris">
 <h2>Sohbet</h2>
@@ -87,7 +99,7 @@ video.tam{position:fixed;inset:0;width:100%;height:100%;max-height:none;z-index:
 <div id="mesajlar"></div>
 <small id="sesdurum"></small>
 <form id="yaz"><input id="metin" placeholder="Mesaj yaz" maxlength="500" autocomplete="off"><button>Gönder</button></form>
-<nav><button id="ses">Sese katıl</button><button id="sustur" hidden>Mikrofonu kapat</button><button id="kamera" hidden>Kamerayı aç</button><button id="ekran" hidden>Ekran paylaş</button><button id="yeni">Kanal aç</button><button id="kur" hidden>Uygulamayı yükle</button><button id="cik">Çıkış</button></nav>
+<nav><button id="ses">Sese katıl</button><button id="sustur" hidden>Mikrofonu kapat</button><button id="kamera" hidden>Kamerayı aç</button><button id="ekran" hidden>Ekran paylaş</button><button id="yeni">Kanal aç</button><button id="kur" hidden>Uygulamayı yükle</button><button id="efekt">Efekt sesleri: açık</button><button id="cik">Çıkış</button></nav>
 </div>
 <script>
 const $ = id => document.getElementById(id);
@@ -121,6 +133,7 @@ async function yenile() {
         b.textContent = '# ' + x; b.className = x === kanal ? 'secili' : '';
         b.onclick = () => sec(x); return b;
       }));
+      if (son && j.mesajlar.length) cal(880, 1175);
       for (const m of j.mesajlar) {
         const p = document.createElement('p'), b = document.createElement('b');
         b.textContent = m.ad + ': '; p.append(b, m.metin); $('mesajlar').append(p);
@@ -152,6 +165,21 @@ $('yeni').onclick = async () => {
   try { await iste('/kanal', { ad }); $('metin').value = ''; sec(ad); } catch (x) { alert(x.message); }
 };
 $('cik').onclick = cikis;
+
+let ac2, efektAcik = localStorage.getItem('efekt') !== 'kapali', sesdekiler = null;
+const efektYaz = () => $('efekt').textContent = 'Efekt sesleri: ' + (efektAcik ? 'açık' : 'kapalı');
+function cal(...notalar) {
+  if (!efektAcik || !ac2) return;
+  notalar.forEach((f, i) => {
+    const o = ac2.createOscillator(), k = ac2.createGain(), t = ac2.currentTime + i * 0.09;
+    o.frequency.value = f;
+    k.gain.setValueAtTime(0.12, t); k.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    o.connect(k).connect(ac2.destination); o.start(t); o.stop(t + 0.13);
+  });
+}
+addEventListener('pointerdown', () => { ac2 = ac2 || new AudioContext(); ac2.resume(); });
+$('efekt').onclick = () => { efektAcik = !efektAcik; localStorage.setItem('efekt', efektAcik ? 'acik' : 'kapali'); efektYaz(); cal(880); };
+efektYaz();
 
 let mik, sesId, oda, giden = [], esler = new Map(), sesMesgul = false;
 function esSil(id) { const e = esler.get(id); if (e) { e.pc.close(); e.ses.remove(); e.gor.remove(); esler.delete(id); } }
@@ -201,6 +229,12 @@ async function sesDongu() {
         const es = esAc(u.id, true);
         await sdpGonder(u.id, es.pc, await es.pc.createOffer());
       }
+      const simdiki = j.uyeler.map(u => u.id);
+      if (sesdekiler) {
+        if (simdiki.some(x => !sesdekiler.includes(x))) cal(523, 659, 784);
+        else if (sesdekiler.some(x => !simdiki.includes(x))) cal(784, 523);
+      }
+      sesdekiler = simdiki;
       for (const u of j.uyeler) if (esler.has(u.id)) esler.get(u.id).gor.hidden = !u.gor;
       $('sesdurum').textContent = 'Seste (#' + oda + '): sen' + j.uyeler.map(u => ', ' + u.ad).join('');
     }
@@ -211,7 +245,7 @@ setInterval(sesDongu, 1000);
 function sesCik() {
   if (!sesId) return;
   iste('/ses', { id: sesId, cik: true }).catch(() => {});
-  sesId = null; giden = [];
+  sesId = null; giden = []; sesdekiler = null; cal(660, 440);
   [...esler.keys()].forEach(esSil);
   mik.getTracks().forEach(t => t.stop());
   videoAyarla(null); $('kamera').hidden = $('ekran').hidden = true;
@@ -221,6 +255,7 @@ $('ses').onclick = async () => {
   if (sesId) return sesCik();
   try { mik = await navigator.mediaDevices.getUserMedia({ audio: true }); }
   catch (e) { return alert('Mikrofona izin vermelisin'); }
+  cal(523, 784);
   oda = kanal; sesId = Math.random().toString(36).slice(2, 12);
   $('kamera').hidden = false;
   $('ekran').hidden = /Android|iPhone|iPad/.test(navigator.userAgent) || !navigator.mediaDevices.getDisplayMedia;
