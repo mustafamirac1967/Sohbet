@@ -90,7 +90,7 @@ const SW = `self.addEventListener('fetch', e => {});`;
 
 const SAYFA = `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b0b10"><link rel="manifest" href="/manifest.json"><title>Sohbet 2</title>
+<meta name="theme-color" content="#0b0b10"><link rel="manifest" href="/manifest.json"><title>Sohbet</title>
 <style>
 :root{color-scheme:light dark}
 body{margin:0;height:100dvh;display:flex;flex-direction:column;font-family:system-ui,sans-serif}
@@ -177,7 +177,7 @@ body.sirayla #giris>:nth-child(n+5),body.sirayla #uygulama>:nth-child(n+5){anima
 <small id="sesdurum"></small>
 <small id="yazan"></small>
 <form id="yaz"><input type="file" id="dosya" accept="image/*" hidden><button type="button" id="fotoekle">📷</button><input id="metin" placeholder="Mesaj yaz" maxlength="500" autocomplete="off"><button>Gönder</button></form>
-<nav><button id="ses">Sese katıl</button><button id="sustur" hidden>Mikrofonu kapat</button><button id="kamera" hidden>Kamerayı aç</button><button id="ekran" hidden>Ekran paylaş</button><button id="yeni">Kanal aç</button><button id="kur" hidden>Uygulamayı yükle</button><button id="efekt">Efekt sesleri: açık</button><input type="color" id="renk" value="#39ffb0" title="Ad rengin"><input id="durum" placeholder="Durumun" maxlength="40"><button id="profil">Profili kaydet</button><button id="kanalsil" hidden>Kanalı sil</button><button id="cik">Çıkış</button></nav>
+<nav><button id="ses">Sese katıl</button><button id="sustur" hidden>Mikrofonu kapat</button><button id="kamera" hidden>Kamerayı aç</button><button id="ekran" hidden>Ekran paylaş</button><button id="yeni">Kanal aç</button><button id="kur" hidden>Uygulamayı yükle</button><button id="efekt">Efekt sesleri: açık</button><input type="color" id="renk" value="#39ffb0" title="Ad rengin"><input id="durum" placeholder="Durumun" maxlength="40"><button id="profil">Profili kaydet</button><button id="kanalsil" hidden>Kanalı sil</button><button id="kaldir" hidden>Uygulamayı kaldır</button><button id="cik">Çıkış</button></nav>
 </div>
 <script>
 const $ = id => document.getElementById(id);
@@ -330,6 +330,8 @@ $('yeni').onclick = async () => {
   try { await iste('/kanal', { ad }); $('metin').value = ''; sec(ad); } catch (x) { alert(x.message); }
 };
 $('cik').onclick = cikis;
+$('kaldir').hidden = !navigator.userAgent.includes('Electron');
+$('kaldir').onclick = () => onay('Sohbet bu bilgisayardan kaldırılsın mı? Hesabın ve mesajların silinmez.').then(t => { if (t) location.href = 'sohbet://kaldir'; });
 
 let ac2, efektAcik = localStorage.getItem('efekt') !== 'kapali', sesdekiler = null;
 const efektYaz = () => $('efekt').textContent = 'Efekt sesleri: ' + (efektAcik ? 'açık' : 'kapalı');
