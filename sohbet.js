@@ -183,7 +183,7 @@ body.sirayla #giris>:nth-child(n+5),body.sirayla #uygulama>:nth-child(n+5){anima
 body.animsiz *{animation:none!important;transition:none!important}
 body.siki #mesajlar p{margin:2px 0}
 body.ayna #benim{transform:scaleX(-1)}
-.avatar{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--vurgu);color:#06130e;font-weight:700;margin-right:6px;vertical-align:middle;animation:ekranac .3s}
+.avatar{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--vurgu);color:#06130e;font-weight:700;margin-right:6px;vertical-align:middle}
 #mesajlar img.avatar{display:inline-block;width:28px;max-width:28px;border-radius:50%}
 #benimfoto .avatar{width:96px;height:96px;font-size:40px}
 #benimfoto{display:flex;justify-content:center;flex-shrink:0}
@@ -262,6 +262,12 @@ function dugme(yazi, is) {
   b.onclick = e => { e.stopPropagation(); is(); }; return b;
 }
 let avatarlar = {}, avatarImza = null;
+// yalnizca bilgi degistiyse yeniden ciz (titremeyi onler)
+function degisti(el, ...bilgi) {
+  const imza = JSON.stringify(bilgi);
+  if (el.imza === imza) return false;
+  el.imza = imza; return true;
+}
 function avatar(kim) {
   const a = document.createElement(avatarlar[kim] ? 'img' : 'span'); a.className = 'avatar';
   if (avatarlar[kim]) { a.src = '/foto/' + avatarlar[kim]; a.alt = ''; }
@@ -301,15 +307,15 @@ async function yenile() {
       renkler = Object.fromEntries(j.uyeler.map(u => [u.ad, u.renk]));
       benimDurum = (j.uyeler.find(u => u.ad === ben) || {}).durum || '';
       avatarlar = Object.fromEntries(j.uyeler.map(u => [u.ad, u.avatar]));
-      $('benimfoto').replaceChildren(avatar(ben));
+      if (degisti($('benimfoto'), ben, avatarlar[ben])) $('benimfoto').replaceChildren(avatar(ben));
       const imza = JSON.stringify(avatarlar);
       if (avatarImza !== null && imza !== avatarImza) { $('mesajlar').replaceChildren(); son = 0; j.mesajlar = []; }
       avatarImza = imza;
       $('kanalsil').hidden = !admin || k === 'genel' || k[0] === '@';
-      $('kanallar').replaceChildren(...j.kanallar.map(x => {
+      if (degisti($('kanallar'), j.kanallar, kanal)) $('kanallar').replaceChildren(...j.kanallar.map(x => {
         const b = dugme('# ' + x, () => sec(x)); b.className = x === kanal ? 'secili' : ''; return b;
       }));
-      $('uyeler').replaceChildren(...j.uyeler.filter(u => u.ad !== ben).map(u => {
+      if (degisti($('uyeler'), j.uyeler, j.yeni, kanal, ben, admin)) $('uyeler').replaceChildren(...j.uyeler.filter(u => u.ad !== ben).map(u => {
         const b = dugme((u.acik ? '🟢 ' : '⚫ ') + u.ad + (u.durum ? ' · ' + u.durum : '') + (j.yeni.includes(u.ad) ? ' 🔴' : ''), () => sec('@' + u.ad));
         b.prepend(avatar(u.ad));
         b.className = kanal === '@' + u.ad ? 'secili' : '';
@@ -325,8 +331,10 @@ async function yenile() {
         $('ara').onclick = () => { sesCik(); sec('@' + arayan); $('ses').click(); };
         if (Date.now() - zil > 3000) { zil = Date.now(); if (ayar.zil) cal(659, 880, 659, 880); }
       }
-      $('yazan').replaceChildren(...j.yazanlar.map(avatar));
-      if (j.yazanlar.length) $('yazan').append(j.yazanlar.join(', ') + ' yazıyor...');
+      if (degisti($('yazan'), j.yazanlar)) {
+        $('yazan').replaceChildren(...j.yazanlar.map(avatar));
+        if (j.yazanlar.length) $('yazan').append(j.yazanlar.join(', ') + ' yazıyor...');
+      }
       if (son && j.mesajlar.some(m => m.id > son && m.ad !== ben) && ayar.mesajSesi) cal(988, 1319);
       for (const m of j.mesajlar) {
         const eski = document.getElementById('m' + m.id);
