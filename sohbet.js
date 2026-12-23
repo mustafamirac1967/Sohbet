@@ -167,7 +167,17 @@ body.sirayla #giris>:nth-child(2),body.sirayla #uygulama>:nth-child(2){animation
 body.sirayla #giris>:nth-child(3),body.sirayla #uygulama>:nth-child(3){animation-delay:.16s}
 body.sirayla #giris>:nth-child(4),body.sirayla #uygulama>:nth-child(4){animation-delay:.24s}
 body.sirayla #giris>:nth-child(n+5),body.sirayla #uygulama>:nth-child(n+5){animation-delay:.32s}
+#acilis{animation:kaybol .5s 4s forwards}
+@keyframes kaybol{to{opacity:0;visibility:hidden}}
+#hatakutu{position:fixed;left:8px;right:8px;top:8px;z-index:30;background:#3b0d0d;color:#ffd7d7;padding:12px;border-radius:8px;font-size:13px;overflow-wrap:anywhere}
 </style></head><body>
+<script>
+addEventListener('error', function (e) {
+  if (!e.message) return;
+  var k = document.getElementById('hatakutu') || document.body.appendChild(document.createElement('div'));
+  k.id = 'hatakutu'; k.textContent = 'Hata: ' + e.message + ' (satır ' + e.lineno + ')';
+});
+</script>
 <div id="acilis"><div class="logo">💬</div><div class="isim"><span style="animation-delay:0.35s">S</span><span style="animation-delay:0.44s">O</span><span style="animation-delay:0.53s">H</span><span style="animation-delay:0.62s">B</span><span style="animation-delay:0.71s">E</span><span style="animation-delay:0.80s">T</span></div><div class="cubuk"><i></i></div></div>
 <form id="giris">
 <h2>Sohbet</h2>
@@ -339,6 +349,7 @@ $('yeni').onclick = async () => {
   try { await iste('/kanal', { ad }); $('metin').value = ''; sec(ad); } catch (x) { alert(x.message); }
 };
 $('cik').onclick = cikis;
+let karisim, yayinKaynak = null, yayinParca = null, yayinSesi = localStorage.getItem('yayinses') !== 'kapali';
 const yayinYaz = () => $('yayinses').textContent = 'Yayına ses ver: ' + (yayinSesi ? 'açık' : 'kapalı');
 $('yayinses').hidden = /Android|iPhone|iPad/.test(navigator.userAgent);
 $('yayinses').onclick = () => {
@@ -461,7 +472,7 @@ function tamGecis(v) {
   a.onfinish = () => { $('videolar').style.overflow = ''; };
 }
 $('benim').onclick = () => tamGecis($('benim'));
-let vid = null, tur = '', karisim, yayinKaynak = null, yayinParca = null, yayinSesi = localStorage.getItem('yayinses') !== 'kapali';
+let vid = null, tur = '';
 function yayinSesiKes() {
   if (!yayinKaynak) return;
   yayinKaynak.disconnect(); yayinParca.stop(); yayinKaynak = yayinParca = null;
