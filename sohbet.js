@@ -126,7 +126,6 @@ video{animation:buyu .3s ease-out}
 #giris{animation:gel .4s ease-out}
 #sesdurum:not(:empty){animation:nabiz 1.6s infinite}
 @keyframes nabiz{50%{opacity:.5}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #uyeler{display:flex;gap:6px;overflow-x:auto;padding:0 8px;flex-shrink:0}
 #uyeler button{white-space:nowrap}
 #mesajlar img{display:block;max-width:min(100%,360px);border-radius:8px}
@@ -498,7 +497,7 @@ function tamGecis(v) {
   const once = v.getBoundingClientRect();
   v.classList.toggle('tam');
   const sonra = v.getBoundingClientRect();
-  if (!sonra.width || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  if (!sonra.width || !ayar.anim) return;
   $('videolar').style.overflow = 'visible';
   const a = v.animate([
     { transformOrigin: '0 0', transform: 'translate(' + (once.left - sonra.left) + 'px,' + (once.top - sonra.top) + 'px) scale(' + once.width / sonra.width + ',' + once.height / sonra.height + ')' },
