@@ -106,7 +106,7 @@ jobs:
           }
           app.whenReady().then(() => {
             session.defaultSession.setDisplayMediaRequestHandler((istek, cevap) => {
-              desktopCapturer.getSources({ types: ['screen'] }).then(k => cevap({ video: k[0] }));
+              desktopCapturer.getSources({ types: ['screen'] }).then(k => cevap(istek.audioRequested ? { video: k[0], audio: 'loopback' } : { video: k[0] }));
             });
             const w = new BrowserWindow({ width: 900, height: 700, autoHideMenuBar: true, fullscreen: true, backgroundColor: '#0b0b10' });
             w.loadURL('https://sohbet-0l70.onrender.com');
