@@ -91,7 +91,8 @@ const SW = `self.addEventListener('fetch', e => {});`;
 const SAYFA = `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0b0b10"><link rel="manifest" href="/manifest.json"><title>Sohbet</title>
-<style>
+<style>:root{--vurgu:#39ffb0}
+
 :root{color-scheme:light dark}
 body{margin:0;height:100dvh;display:flex;flex-direction:column;font-family:system-ui,sans-serif}
 button,input{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid gray}
@@ -109,16 +110,16 @@ video{width:min(80%,420px);max-height:35vh;background:#000;border-radius:8px}
 :root{color-scheme:dark}
 body{background:#0b0b10;color:#eafff6;font-family:ui-monospace,monospace}
 button,input{background:#181824;color:#eafff6;border:1px solid #2c3b37;border-radius:4px;min-height:44px}
-button:active,.secili{background:#39ffb0;color:#06130e;border-color:#39ffb0}
-input:focus{outline:2px solid #39ffb0}
-#mesajlar b{color:#39ffb0}
+button:active,.secili{background:var(--vurgu);color:#06130e;border-color:var(--vurgu)}
+input:focus{outline:2px solid var(--vurgu)}
+#mesajlar b{color:var(--vurgu)}
 video{object-fit:contain;cursor:pointer}
 video.tam{position:fixed;inset:0;width:100%;height:100%;max-height:none;z-index:9;border-radius:0}
 /* animasyonlar */
 #mesajlar p{animation:gel .25s ease-out}
 @keyframes gel{from{opacity:0;transform:translateY(10px)}}
 button{transition:transform .1s,background .2s,box-shadow .2s}
-button:hover{box-shadow:0 0 10px #39ffb066}
+button:hover{box-shadow:0 0 10px var(--vurgu)}
 button:active{transform:scale(.93)}
 video{animation:buyu .3s ease-out}
 @keyframes buyu{from{opacity:0;transform:scale(.85)}}
@@ -132,31 +133,31 @@ video{animation:buyu .3s ease-out}
 #mesajlar p button{min-height:30px;padding:2px 8px;margin:2px}
 #renk{flex:0 0 56px;height:44px;padding:2px}
 #altmenu{display:none}
-#altmenu.acik{display:grid;grid-template-columns:repeat(3,1fr);margin:0 8px;border:1px solid #39ffb0;border-radius:16px;max-height:45vh;overflow-y:auto;animation:ekranac .3s cubic-bezier(.2,1.3,.4,1)}
+#altmenu.acik{display:grid;grid-template-columns:repeat(3,1fr);margin:0 8px;border:1px solid var(--vurgu);border-radius:16px;max-height:45vh;overflow-y:auto;animation:ekranac .3s cubic-bezier(.2,1.3,.4,1)}
 #altmenu button,#altmenu input{min-height:64px;min-width:0;width:100%;box-sizing:border-box;padding:4px;font-size:13px;white-space:normal}
 @media (min-width:700px){
 #ust{display:flex;align-items:center;background:#12121b;flex-shrink:0}
 #ust #kanallar{flex:1;min-width:0}
 #ust #uyeler{max-width:45%;padding:8px}
 #altmenu,#altmenu.acik{display:flex;flex-wrap:wrap;justify-content:center;margin:0 8px;border:0;overflow:visible;animation:none}
-#altmenu:not(.acik)>:not(#ses):not(#sustur):not(#kamera):not(#ekran):not(#yayinses){display:none}
+#altmenu:not(.acik)>:not(#ses):not(#sustur):not(#kamera):not(#ekran):not(#ayarac){display:none}
 #altmenu button,#altmenu input{min-height:44px;width:auto}
 }
 #uygulama:not([hidden]){animation:ekranac .5s cubic-bezier(.2,.8,.2,1)}
 #giris:not([hidden]){animation:ekranac .5s cubic-bezier(.2,.8,.2,1)}
 @keyframes ekranac{from{opacity:0;transform:translateY(24px) scale(.96)}}
 #ara{margin:4px 8px;animation:nabiz 1s infinite}
-.pencere{background:#181824;color:#eafff6;border:1px solid #39ffb0;border-radius:8px;width:min(320px,80vw);animation:ekranac .25s ease-out}
+.pencere{background:#181824;color:#eafff6;border:1px solid var(--vurgu);border-radius:8px;width:min(320px,80vw);animation:ekranac .25s ease-out}
 .pencere::backdrop{background:#000a}
 .pencere div{display:flex;justify-content:flex-end;gap:8px}
 #acilis{position:fixed;inset:0;z-index:20;background:radial-gradient(circle,#12352b,#0b0b10 65%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;transition:opacity .6s,transform .6s,visibility .6s}
 #acilis.git{opacity:0;transform:scale(1.25);visibility:hidden}
-.logo{position:relative;width:110px;height:110px;border-radius:30px;background:#39ffb0;display:flex;align-items:center;justify-content:center;font-size:56px;animation:zipla .9s cubic-bezier(.2,1.6,.4,1) both}
-.logo::after{content:'';position:absolute;inset:0;border-radius:30px;border:3px solid #39ffb0;animation:halka 1.2s .6s infinite}
+.logo{position:relative;width:110px;height:110px;border-radius:30px;background:var(--vurgu);display:flex;align-items:center;justify-content:center;font-size:56px;animation:zipla .9s cubic-bezier(.2,1.6,.4,1) both}
+.logo::after{content:'';position:absolute;inset:0;border-radius:30px;border:3px solid var(--vurgu);animation:halka 1.2s .6s infinite}
 .isim{display:flex;font-size:34px;font-weight:700;letter-spacing:6px}
 .isim span{animation:harf .5s both}
 .cubuk{width:180px;height:5px;border-radius:5px;background:#181824;overflow:hidden}
-.cubuk i{display:block;height:100%;background:#39ffb0;animation:dol 1.8s ease-in-out both}
+.cubuk i{display:block;height:100%;background:var(--vurgu);animation:dol 1.8s ease-in-out both}
 @keyframes zipla{from{transform:scale(0) rotate(-180deg)}}
 @keyframes halka{to{transform:scale(1.8);opacity:0}}
 @keyframes harf{from{opacity:0;transform:translateY(30px)}}
@@ -170,6 +171,23 @@ body.sirayla #giris>:nth-child(n+5),body.sirayla #uygulama>:nth-child(n+5){anima
 #acilis{animation:kaybol .5s 4s forwards}
 @keyframes kaybol{to{opacity:0;visibility:hidden}}
 #hatakutu{position:fixed;left:8px;right:8px;top:8px;z-index:30;background:#3b0d0d;color:#ffd7d7;padding:12px;border-radius:8px;font-size:13px;overflow-wrap:anywhere}
+#ayarlar{position:fixed;inset:0;z-index:12;background:#0b0b10;display:flex;flex-direction:column;animation:ekranac .35s cubic-bezier(.2,1.2,.4,1)}
+#ayarlar header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px}
+#ayarlar nav{display:flex;gap:6px;overflow-x:auto;padding:0 8px;flex-shrink:0}
+#ayarlar section{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;width:min(520px,100%);margin:0 auto;box-sizing:border-box;animation:yandan .3s ease-out}
+#ayarlar label{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#181824;padding:10px 12px;border-radius:8px;flex-shrink:0}
+#ayarlar select{max-width:55%;min-height:40px;background:#0b0b10;color:#eafff6;border:1px solid #2c3b37;border-radius:6px}
+#ayarlar input[type=checkbox],#ayarlar input[type=range]{accent-color:var(--vurgu);min-height:28px}
+#ayarlar input[type=checkbox]{width:28px}
+#ayarlar section>button,#ayarlar section>input{flex-shrink:0}
+@keyframes yandan{from{opacity:0;transform:translateX(30px)}}
+body.animsiz *{animation:none!important;transition:none!important}
+body.siki #mesajlar p{margin:2px 0}
+body.ayna #benim{transform:scaleX(-1)}
+.avatar{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--vurgu);color:#06130e;font-weight:700;margin-right:6px;vertical-align:middle;animation:ekranac .3s}
+#mesajlar img.avatar{display:inline-block;width:28px;max-width:28px;border-radius:50%}
+#benimfoto .avatar{width:96px;height:96px;font-size:40px}
+#benimfoto{display:flex;justify-content:center;flex-shrink:0}
 </style></head><body>
 <script>
 addEventListener('error', function (e) {
@@ -196,7 +214,7 @@ addEventListener('error', function (e) {
 <small id="sesdurum"></small>
 <small id="yazan"></small>
 <form id="yaz"><input type="file" id="dosya" accept="image/*" hidden><button type="button" id="menuac" aria-label="Menü">☰</button><button type="button" id="fotoekle">📷</button><input id="metin" placeholder="Mesaj yaz" maxlength="500" autocomplete="off"><button>Gönder</button></form>
-<nav id="altmenu"><button id="ses">Sese katıl</button><button id="sustur" hidden>Mikrofonu kapat</button><button id="kamera" hidden>Kamerayı aç</button><button id="ekran" hidden>Ekran paylaş</button><button id="yayinses">Yayına ses ver: açık</button><button id="yeni">Kanal aç</button><button id="kur" hidden>Uygulamayı yükle</button><button id="efekt">Efekt sesleri: açık</button><input type="color" id="renk" value="#39ffb0" title="Ad rengin"><input id="durum" placeholder="Durumun" maxlength="40"><button id="profil">Profili kaydet</button><button id="kanalsil" hidden>Kanalı sil</button><button id="kaldir" hidden>Uygulamayı kaldır</button><button id="cik">Çıkış</button></nav>
+<nav id="altmenu"><button id="ses">Sese katıl</button><button id="sustur" hidden>Mikrofonu kapat</button><button id="kamera" hidden>Kamerayı aç</button><button id="ekran" hidden>Ekran paylaş</button><button id="yayinses">Yayına ses ver: açık</button><button id="ayarac">⚙️ Ayarlar</button><button id="yeni">Kanal aç</button><button id="kur" hidden>Uygulamayı yükle</button><button id="efekt">Efekt sesleri: açık</button><input type="color" id="renk" value="#39ffb0" title="Ad rengin"><input id="durum" placeholder="Durumun" maxlength="40"><button id="profil">Profili kaydet</button><button id="kanalsil" hidden>Kanalı sil</button><button id="kaldir" hidden>Uygulamayı kaldır</button><button id="cik">Çıkış</button></nav>
 </div>
 <script>
 const $ = id => document.getElementById(id);
@@ -227,6 +245,7 @@ async function iste(yol, govde) {
   return j;
 }
 function cikis() {
+  if ($('ayarlar')) $('ayarlar').hidden = true;
   sesCik();
   anahtar = null; localStorage.removeItem('anahtar'); sessionStorage.removeItem('anahtar');
   $('uygulama').hidden = true; $('giris').hidden = false;
@@ -243,10 +262,17 @@ function dugme(yazi, is) {
   const b = document.createElement('button'); b.type = 'button'; b.textContent = yazi;
   b.onclick = e => { e.stopPropagation(); is(); }; return b;
 }
+let avatarlar = {}, avatarImza = null;
+function avatar(kim) {
+  const a = document.createElement(avatarlar[kim] ? 'img' : 'span'); a.className = 'avatar';
+  if (avatarlar[kim]) { a.src = '/foto/' + avatarlar[kim]; a.alt = ''; }
+  else a.textContent = (kim[0] || '?').toUpperCase();
+  return a;
+}
 function mesajCiz(m) {
   const p = document.createElement('p'); p.id = 'm' + m.id;
   const b = document.createElement('b'); b.textContent = m.ad + ': '; b.style.color = renkler[m.ad] || '';
-  p.append(b, m.silindi ? '(silindi)' : m.metin + (m.duzenlendi ? ' (düzenlendi)' : ''));
+  p.append(avatar(m.ad), b, m.silindi ? '(silindi)' : m.metin + (m.duzenlendi ? ' (düzenlendi)' : ''));
   if (m.foto) { const i = document.createElement('img'); i.src = '/foto/' + m.foto; i.onload = () => $('mesajlar').scrollTop += i.height; p.append(i); }
   for (const e in m.tepki || {}) if (m.tepki[e].length) p.append(dugme(e + ' ' + m.tepki[e].length, () => islem('/islem', { kanal, id: m.id, tur: e })));
   p.onclick = () => {
@@ -274,12 +300,19 @@ async function yenile() {
         onay('🚀 Yeni güncelleme var! Tamam dersen uygulama yenilenir.').then(t => t && location.reload());
       }
       renkler = Object.fromEntries(j.uyeler.map(u => [u.ad, u.renk]));
+      benimDurum = (j.uyeler.find(u => u.ad === ben) || {}).durum || '';
+      avatarlar = Object.fromEntries(j.uyeler.map(u => [u.ad, u.avatar]));
+      $('benimfoto').replaceChildren(avatar(ben));
+      const imza = JSON.stringify(avatarlar);
+      if (avatarImza !== null && imza !== avatarImza) { $('mesajlar').replaceChildren(); son = 0; j.mesajlar = []; }
+      avatarImza = imza;
       $('kanalsil').hidden = !admin || k === 'genel' || k[0] === '@';
       $('kanallar').replaceChildren(...j.kanallar.map(x => {
         const b = dugme('# ' + x, () => sec(x)); b.className = x === kanal ? 'secili' : ''; return b;
       }));
       $('uyeler').replaceChildren(...j.uyeler.filter(u => u.ad !== ben).map(u => {
         const b = dugme((u.acik ? '🟢 ' : '⚫ ') + u.ad + (u.durum ? ' · ' + u.durum : '') + (j.yeni.includes(u.ad) ? ' 🔴' : ''), () => sec('@' + u.ad));
+        b.prepend(avatar(u.ad));
         b.className = kanal === '@' + u.ad ? 'secili' : '';
         if (admin && kanal === '@' + u.ad) b.append(dugme('Engelle', () => onay(u.ad + ' engellensin mi?').then(t => t && islem('/engelle', { ad: u.ad }).then(() => sec('genel')))));
         return b;
@@ -291,10 +324,11 @@ async function yenile() {
       if (arayan) {
         $('ara').textContent = '📞 ' + arayan + ' seni arıyor · Katıl';
         $('ara').onclick = () => { sesCik(); sec('@' + arayan); $('ses').click(); };
-        if (Date.now() - zil > 3000) { zil = Date.now(); cal(659, 880, 659, 880); }
+        if (Date.now() - zil > 3000) { zil = Date.now(); if (ayar.zil) cal(659, 880, 659, 880); }
       }
-      $('yazan').textContent = j.yazanlar.length ? j.yazanlar.join(', ') + ' yazıyor...' : '';
-      if (son && j.mesajlar.some(m => m.id > son && m.ad !== ben)) cal(988, 1319);
+      $('yazan').replaceChildren(...j.yazanlar.map(avatar));
+      if (j.yazanlar.length) $('yazan').append(j.yazanlar.join(', ') + ' yazıyor...');
+      if (son && j.mesajlar.some(m => m.id > son && m.ad !== ben) && ayar.mesajSesi) cal(988, 1319);
       for (const m of j.mesajlar) {
         const eski = document.getElementById('m' + m.id);
         if (eski) eski.replaceWith(mesajCiz(m));
@@ -368,7 +402,7 @@ function cal(...notalar) {
   notalar.forEach((f, i) => {
     const o = ac2.createOscillator(), k = ac2.createGain(), t = ac2.currentTime + i * 0.075;
     o.type = 'triangle'; o.frequency.value = f;
-    k.gain.setValueAtTime(0.001, t); k.gain.exponentialRampToValueAtTime(0.16, t + 0.012); k.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    k.gain.setValueAtTime(0.001, t); k.gain.exponentialRampToValueAtTime(Math.max(0.002, 0.16 * ayar.efektSeviye / 50), t + 0.012); k.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
     o.connect(k).connect(ac2.destination); o.start(t); o.stop(t + 0.22);
   });
 }
@@ -389,6 +423,7 @@ function esAc(id, teklifci) {
     if (pc.connectionState === 'failed') return esSil(id);
     if (pc.connectionState === 'connected') pc.getSenders().forEach(hizAyarla);
   };
+  ses.volume = ayar.ses / 100;
   const es = { pc, ses, gor };
   if (teklifci) es.video = pc.addTransceiver(vid || 'video', { direction: 'sendrecv' });
   esler.set(id, es); return es;
@@ -448,7 +483,7 @@ function sesCik() {
 }
 $('ses').onclick = async () => {
   if (sesId) return sesCik();
-  try { mik = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  try { mik = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: ayar.mik || undefined, echoCancellation: ayar.yanki, noiseSuppression: ayar.gurultu, autoGainControl: ayar.kazanc } }); }
   catch (e) { mik = new MediaStream(); alert('Mikrofon açılamadı, sese mikrofonsuz katıldın'); }
   ac2 = ac2 || new AudioContext(); ac2.resume();
   karisim = ac2.createMediaStreamDestination(); // mikrofon + yayin sesi
@@ -497,8 +532,8 @@ function videoAyarla(t, yeniTur = '') {
 async function videoAc(yeniTur) {
   if (tur === yeniTur) return videoAyarla(null);
   try {
-    const a = yeniTur === 'ekran' ? await navigator.mediaDevices.getDisplayMedia({ audio: yayinSesi && { restrictOwnAudio: true, echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: { frameRate: { ideal: 60, max: 60 }, width: { max: 1920 }, height: { max: 1080 } } })
-      : await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+    const a = yeniTur === 'ekran' ? await navigator.mediaDevices.getDisplayMedia({ audio: yayinSesi && { restrictOwnAudio: true, echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: { frameRate: { ideal: Number(ayar.fps), max: Number(ayar.fps) }, width: { max: Number(ayar.ekran) * 16 / 9 }, height: { max: Number(ayar.ekran) } } })
+      : await navigator.mediaDevices.getUserMedia({ video: { deviceId: ayar.kam || undefined, width: { ideal: Number(ayar.kalite) * 16 / 9 }, height: { ideal: Number(ayar.kalite) } } });
     const t = a.getVideoTracks()[0];
     if (!sesId) return t.stop();
     t.onended = () => { if (vid === t) videoAyarla(null); };
@@ -524,11 +559,102 @@ $('sustur').onclick = () => {
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); teklif = e; $('kur').hidden = false; });
 $('kur').onclick = () => { teklif.prompt(); $('kur').hidden = true; };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+let benimDurum = '';
+const ayar = Object.assign({ mik: '', kam: '', yanki: true, gurultu: true, kazanc: true, ses: 100, efektSeviye: 50, mesajSesi: true, zil: true,
+  kalite: '480', fps: '60', ekran: '1080', ayna: true, vurgu: '#39ffb0', yazi: '16', siki: false, anim: true, acilis: true },
+  JSON.parse(localStorage.getItem('ayarlar') || '{}'));
+function uygula() {
+  localStorage.setItem('ayarlar', JSON.stringify(ayar));
+  document.documentElement.style.setProperty('--vurgu', ayar.vurgu);
+  document.body.style.fontSize = ayar.yazi + 'px';
+  for (const [sinif, acik] of [['animsiz', !ayar.anim], ['siki', ayar.siki], ['ayna', ayar.ayna]]) document.body.classList.toggle(sinif, acik);
+  for (const e of esler.values()) e.ses.volume = ayar.ses / 100;
+}
+const panel = document.createElement('div'); panel.id = 'ayarlar'; panel.hidden = true;
+panel.innerHTML = '<header><h2>⚙️ Ayarlar</h2><button id="ayarkapat">✕</button></header><nav></nav>';
+document.body.append(panel);
+const bolumler = ['Profil', 'Ses', 'Görüntü', 'Görünüm', 'Hesap'].map((ad, i) => {
+  const b = document.createElement('button'), bolum = document.createElement('section');
+  b.textContent = ad; b.className = i ? '' : 'secili'; bolum.hidden = i > 0;
+  b.onclick = () => {
+    panel.querySelectorAll('section').forEach(x => x.hidden = x !== bolum);
+    panel.querySelectorAll('nav button').forEach(x => x.className = x === b ? 'secili' : '');
+  };
+  panel.querySelector('nav').append(b); panel.append(bolum); return bolum;
+});
+function satir(i, yazi, anahtarAd, tur, secenekler) {
+  const l = document.createElement('label'), k = document.createElement(tur === 'sec' ? 'select' : 'input');
+  l.append(yazi, k); bolumler[i].append(l); k.id = 'a-' + anahtarAd;
+  if (tur === 'sec') for (const [deger, ad] of secenekler) k.add(new Option(ad, deger));
+  else k.type = tur;
+  const ozellik = tur === 'checkbox' ? 'checked' : 'value';
+  k[ozellik] = ayar[anahtarAd];
+  k.oninput = () => { ayar[anahtarAd] = k[ozellik]; uygula(); };
+}
+const benimFoto = document.createElement('div'); benimFoto.id = 'benimfoto';
+const fotoSec = document.createElement('input'); fotoSec.type = 'file'; fotoSec.accept = 'image/*'; fotoSec.hidden = true;
+const fotoDugme = document.createElement('button'); fotoDugme.textContent = '🖼️ Profil fotoğrafı seç';
+fotoDugme.onclick = () => fotoSec.click();
+fotoSec.onchange = async () => {
+  const f = fotoSec.files[0];
+  if (!f) return;
+  try {
+    const r = await createImageBitmap(f), k = Math.min(r.width, r.height), c = document.createElement('canvas');
+    c.width = c.height = 128;
+    c.getContext('2d').drawImage(r, (r.width - k) / 2, (r.height - k) / 2, k, k, 0, 0, 128, 128);
+    await iste('/profil', { renk: $('renk').value, durum: $('durum').value, foto: c.toDataURL('image/jpeg', 0.8).split(',')[1] });
+    yenile();
+  } catch (x) { alert(x.message); }
+  fotoSec.value = '';
+};
+bolumler[0].append(benimFoto, fotoDugme, fotoSec, $('renk'), $('durum'), $('profil'));
+satir(1, 'Mikrofon', 'mik', 'sec', [['', 'Varsayılan']]);
+satir(1, 'Yankı engelleme', 'yanki', 'checkbox');
+satir(1, 'Gürültü azaltma', 'gurultu', 'checkbox');
+satir(1, 'Otomatik mikrofon seviyesi', 'kazanc', 'checkbox');
+satir(1, 'Konuşma sesi', 'ses', 'range');
+satir(1, 'Efekt ses seviyesi', 'efektSeviye', 'range');
+satir(1, 'Mesaj sesi', 'mesajSesi', 'checkbox');
+satir(1, 'Arama zili', 'zil', 'checkbox');
+bolumler[1].append($('efekt'), $('yayinses'), 'Mikrofon ayarları sese yeniden katılınca geçerli olur.');
+satir(2, 'Kamera', 'kam', 'sec', [['', 'Varsayılan']]);
+satir(2, 'Kamera kalitesi', 'kalite', 'sec', [['480', '480p'], ['720', '720p'], ['1080', '1080p']]);
+satir(2, 'Ekran paylaşım FPS', 'fps', 'sec', [['15', '15'], ['30', '30'], ['60', '60']]);
+satir(2, 'Ekran paylaşım kalitesi', 'ekran', 'sec', [['720', '720p'], ['1080', '1080p']]);
+satir(2, 'Kendi görüntümü aynala', 'ayna', 'checkbox');
+satir(3, 'Tema rengi', 'vurgu', 'color');
+satir(3, 'Yazı boyutu', 'yazi', 'sec', [['14', 'Küçük'], ['16', 'Normal'], ['19', 'Büyük']]);
+satir(3, 'Sıkışık mesajlar', 'siki', 'checkbox');
+satir(3, 'Animasyonlar', 'anim', 'checkbox');
+satir(3, 'Açılış ekranı', 'acilis', 'checkbox');
+const sifreKutu = yer => { const k = document.createElement('input'); k.type = 'password'; k.placeholder = yer; bolumler[4].append(k); return k; };
+const eskiSifre = sifreKutu('Eski şifre'), yeniSifre = sifreKutu('Yeni şifre (en az 6)');
+const degistir = document.createElement('button'); degistir.textContent = 'Şifreyi değiştir';
+degistir.onclick = async () => {
+  try { await iste('/sifre', { eski: eskiSifre.value, yeni: yeniSifre.value }); eskiSifre.value = yeniSifre.value = ''; alert('Şifre değişti'); }
+  catch (x) { alert(x.message); }
+};
+bolumler[4].append(degistir, $('cik'), $('kaldir'));
+$('ayarac').onclick = async () => {
+  panel.hidden = false;
+  $('renk').value = renkler[ben] || ayar.vurgu; $('durum').value = benimDurum;
+  try {
+    const liste = await navigator.mediaDevices.enumerateDevices();
+    for (const [id, tur] of [['mik', 'audioinput'], ['kam', 'videoinput']]) {
+      const k = $('a-' + id); k.length = 1;
+      liste.filter(c => c.kind === tur && c.deviceId && c.deviceId !== 'default').forEach((c, i) => k.add(new Option(c.label || 'Cihaz ' + (i + 1), c.deviceId)));
+      k.value = ayar[id];
+    }
+  } catch (e) {}
+};
+$('ayarkapat').onclick = () => { panel.hidden = true; };
+uygula();
+if (!ayar.acilis) $('acilis').remove();
 if (anahtar) ac();
 setTimeout(() => {
-  $('acilis').classList.add('git');
+  if ($('acilis')) $('acilis').classList.add('git');
   document.body.classList.add('sirayla');
-  setTimeout(() => { document.body.classList.remove('sirayla'); $('acilis').remove(); }, 1200);
+  setTimeout(() => { document.body.classList.remove('sirayla'); if ($('acilis')) $('acilis').remove(); }, 1200);
 }, 2000);
 </script></body></html>`;
 
@@ -609,7 +735,7 @@ const sunucu = http.createServer(async (req, res) => {
       const okunmadi = veri.okunmadi[ad] || [];
       if (k[0] === '@' && okunmadi.includes(k.slice(1))) { veri.okunmadi[ad] = okunmadi.filter(x => x !== k.slice(1)); kaydet(); }
       const uyeler = Object.keys(veri.kullanicilar).filter(x => !(veri.yasak && veri.yasak[x])).map(x => ({ ad: x,
-        acik: simdi - (cevrimici.get(x) || 0) < 8000, renk: veri.kullanicilar[x].renk, durum: veri.kullanicilar[x].durum }));
+        acik: simdi - (cevrimici.get(x) || 0) < 8000, renk: veri.kullanicilar[x].renk, durum: veri.kullanicilar[x].durum, avatar: veri.kullanicilar[x].avatar }));
       const yazanlar = [...yaziyor].filter(([x, y]) => x !== ad && simdi - y.t < 4000 && (k[0] === '@' ? x === k.slice(1) && y.k === '@' + ad : y.k === k)).map(([x]) => x);
       const sestekiler = [...sesteki.values()].filter(u => simdi - u.t < 8000);
       const arayanlar = sestekiler.filter(u => u.ad !== ad && u.oda[0] === '@' && u.oda.slice(1).split('|').includes(ad) && !sestekiler.some(x => x.ad === ad && x.oda === u.oda)).map(u => u.ad);
@@ -654,10 +780,27 @@ const sunucu = http.createServer(async (req, res) => {
       m.v = ++veri.sira; kaydet();
       return yanit(res, 200, {});
     }
+    if (req.method === 'POST' && yol === '/sifre') {
+      const u = veri.kullanicilar[ad], yeni = String(g.yeni || '');
+      if ((await scrypt(String(g.eski || ''), u.tuz, 32)).toString('hex') !== u.ozet) return yanit(res, 400, { hata: 'Eski şifre yanlış' });
+      if (yeni.length < 6) return yanit(res, 400, { hata: 'Yeni şifre en az 6 karakter olmalı' });
+      u.tuz = crypto.randomBytes(16).toString('hex');
+      u.ozet = (await scrypt(yeni, u.tuz, 32)).toString('hex');
+      for (const x in veri.oturumlar) if (veri.oturumlar[x] === ad && x !== t) delete veri.oturumlar[x];
+      kaydet();
+      return yanit(res, 200, {});
+    }
     if (req.method === 'POST' && yol === '/profil') {
       const u = veri.kullanicilar[ad];
       if (/^#[0-9a-f]{6}$/.test(g.renk)) u.renk = g.renk;
-      u.durum = String(g.durum || '').slice(0, 40); kaydet();
+      u.durum = String(g.durum || '').slice(0, 40);
+      if (typeof g.foto === 'string' && g.foto.length < 60000 && /^[A-Za-z0-9+/=]+$/.test(g.foto)) {
+        await fotoSil(u.avatar);
+        u.avatar = crypto.randomBytes(16).toString('hex');
+        fotolar.set(u.avatar, g.foto);
+        if (DB_URL) await db(['SET', 'foto:' + u.avatar, g.foto]);
+      }
+      kaydet();
       return yanit(res, 200, {});
     }
     if (req.method === 'POST' && (yol === '/engelle' || yol === '/kanalsil')) {
