@@ -258,12 +258,13 @@ async function iste(yol, govde) {
   return j;
 }
 function cikis() {
+  if (window.Android) Android.oturum('');
   if ($('ayarlar')) $('ayarlar').hidden = true;
   sesCik();
   anahtar = null; localStorage.removeItem('anahtar'); sessionStorage.removeItem('anahtar');
   $('uygulama').hidden = true; $('giris').hidden = false;
 }
-function ac() { $('giris').hidden = true; $('uygulama').hidden = false; sec('genel'); }
+function ac() { if (window.Android) Android.oturum(anahtar); $('giris').hidden = true; $('uygulama').hidden = false; sec('genel'); }
 function sec(k) { if (typeof yanitIptal === 'function') yanitIptal(); kanal = k; son = 0; duzenlenen = null; $('mesajlar').replaceChildren(); yenile(); }
 
 const surumum = '__SURUM__';
@@ -418,6 +419,20 @@ $('yeni').onclick = async () => {
   try { await iste('/kanal', { ad }); $('metin').value = ''; sec(ad); } catch (x) { alert(x.message); }
 };
 $('cik').onclick = cikis;
+if (navigator.userAgent.includes('Electron')) { // PC: pencere arkadayken bildirim
+  let bSon = 0, bArayan = '';
+  setInterval(async () => {
+    if (!anahtar) return;
+    try {
+      const j = await iste('/bildirim?sonra=' + bSon);
+      if (!document.hasFocus()) {
+        for (const x of j.liste) new Notification(x.baslik, { body: x.metin });
+        if (j.arayan && j.arayan !== bArayan) new Notification('📞 ' + j.arayan + ' seni arıyor');
+      }
+      bArayan = j.arayan; bSon = j.son;
+    } catch (e) {}
+  }, 5000);
+}
 var yanitlanan = null;
 function yanitIptal() { yanitlanan = null; $('yanitbar').hidden = true; }
 $('yanitbar').onclick = yanitIptal;
@@ -830,6 +845,14 @@ const sunucu = http.createServer(async (req, res) => {
     if (!var_mi(veri.oturumlar, t)) return yanit(res, 401, { hata: 'Giriş yap' });
     const ad = veri.oturumlar[t];
 
+    if (req.method === 'GET' && yol === '/bildirim') {
+      const sonra = Number(url.searchParams.get('sonra')) || 0, liste = [];
+      const ekle = (l, yer) => { for (const m of l) if (sonra && m.id > sonra && m.ad !== ad && !m.silindi) liste.push({ id: m.id, baslik: m.ad + ' · ' + yer, metin: m.metin || 'Ek gönderdi' }); };
+      for (const k in veri.kanallar) ekle(veri.kanallar[k], '#' + k);
+      for (const k in veri.ozel || {}) if (k.split('|').includes(ad)) ekle(veri.ozel[k], 'özel');
+      const arayan = [...sesteki.values()].find(u => Date.now() - u.t < 8000 && u.ad !== ad && u.oda[0] === '@' && u.oda.slice(1).split('|').includes(ad));
+      return yanit(res, 200, { son: veri.sira, liste: liste.sort((a, b) => a.id - b.id).slice(-5), arayan: arayan ? arayan.ad : '' });
+    }
     if (req.method === 'GET' && yol === '/mesajlar') {
       const k = url.searchParams.get('kanal'), sonra = Number(url.searchParams.get('sonra')) || 0;
       const l = mesajListesi(k, ad), simdi = Date.now();
