@@ -89,7 +89,7 @@ jobs:
           EOF
           node varlik.js
           cat > main.js <<'EOF'
-          const { app, BrowserWindow, session, desktopCapturer, net } = require('electron');
+          const { app, BrowserWindow, session, desktopCapturer, net, Tray, Menu } = require('electron');
           const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
           const ADRES = 'https://github.com/mustafamirac1967/Sohbet/releases/download/exe/', SURUM = __NO__;
           async function guncellemeBak(w) {
@@ -104,11 +104,24 @@ jobs:
               app.quit();
             } catch (e) {}
           }
+          let tepsi, cikiliyor = false, pencere;
+          app.setAppUserModelId('com.sohbet.app');
+          if (!app.requestSingleInstanceLock()) app.exit();
+          app.on('second-instance', () => pencere && pencere.show());
+          app.on('before-quit', () => { cikiliyor = true; });
           app.whenReady().then(() => {
             session.defaultSession.setDisplayMediaRequestHandler((istek, cevap) => {
               desktopCapturer.getSources({ types: ['screen'] }).then(k => cevap(istek.audioRequested ? { video: k[0], audio: 'loopback' } : { video: k[0] }));
             });
-            const w = new BrowserWindow({ width: 900, height: 700, autoHideMenuBar: true, fullscreen: true, backgroundColor: '#0b0b10' });
+            const w = new BrowserWindow({ width: 900, height: 700, autoHideMenuBar: true, fullscreen: true, backgroundColor: '#0b0b10', webPreferences: { backgroundThrottling: false } });
+            pencere = w;
+            w.on('close', olay => { if (!cikiliyor) { olay.preventDefault(); w.hide(); } });
+            app.getFileIcon(process.execPath).then(ikon => {
+              tepsi = new Tray(ikon);
+              tepsi.setToolTip('Sohbet');
+              tepsi.setContextMenu(Menu.buildFromTemplate([{ label: 'Aç', click: () => w.show() }, { label: 'Tamamen kapat', click: () => app.quit() }]));
+              tepsi.on('click', () => w.show());
+            });
             w.loadURL('https://sohbet-0l70.onrender.com');
             let bakildi = false;
             w.webContents.on('will-navigate', (olay, adres) => {

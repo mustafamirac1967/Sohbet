@@ -43,7 +43,7 @@ jobs:
           android {
             namespace 'com.sohbet.app'
             compileSdk 34
-            defaultConfig { applicationId 'com.sohbet.app'; minSdk 24; targetSdk 34; versionCode ${{ github.run_number }} + 100; versionName '6.0' }
+            defaultConfig { applicationId 'com.sohbet.app'; minSdk 26; targetSdk 34; versionCode ${{ github.run_number }} + 100; versionName '6.0' }
             signingConfigs { debug { storeFile file('../imza.jks'); storePassword System.getenv('IMZA'); keyAlias 'sohbet'; keyPassword System.getenv('IMZA') } }
           }
           EOF
@@ -53,10 +53,14 @@ jobs:
             <uses-permission android:name="android.permission.RECORD_AUDIO"/>
             <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
             <uses-permission android:name="android.permission.CAMERA"/>
+            <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
             <uses-feature android:name="android.hardware.camera" android:required="false"/>
             <application android:label="Sohbet" android:icon="@android:drawable/sym_action_chat"
                 android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
               <activity android:name=".MainActivity" android:exported="true"
+                  android:launchMode="singleTask"
                   android:configChanges="orientation|screenSize|keyboardHidden"
                   android:windowSoftInputMode="adjustResize">
                 <intent-filter>
@@ -64,8 +68,67 @@ jobs:
                   <category android:name="android.intent.category.LAUNCHER"/>
                 </intent-filter>
               </activity>
+              <service android:name=".BildirimServisi" android:exported="false" android:foregroundServiceType="dataSync"/>
             </application>
           </manifest>
+          EOF
+          cat > app/src/main/java/com/sohbet/app/BildirimServisi.java <<'EOF'
+          package com.sohbet.app;
+          import android.app.*;
+          import android.content.*;
+          import android.os.IBinder;
+          import org.json.*;
+
+          public class BildirimServisi extends Service {
+            Thread is;
+            public IBinder onBind(Intent i) { return null; }
+            Notification kur(String kanal, String baslik, String metin) {
+              PendingIntent ac = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+              return new Notification.Builder(this, kanal).setSmallIcon(android.R.drawable.sym_action_chat)
+                  .setContentTitle(baslik).setContentText(metin).setContentIntent(ac).setAutoCancel(true).build();
+            }
+            @Override public int onStartCommand(Intent i, int f, int id) {
+              NotificationManager nm = getSystemService(NotificationManager.class);
+              nm.createNotificationChannel(new NotificationChannel("durum", "Arka plan", NotificationManager.IMPORTANCE_MIN));
+              nm.createNotificationChannel(new NotificationChannel("mesaj", "Mesaj ve arama", NotificationManager.IMPORTANCE_HIGH));
+              startForeground(1, kur("durum", "Sohbet", "Bildirimler açık"));
+              if (is == null) {
+                is = new Thread(() -> dongu(nm));
+                is.start();
+              }
+              return START_STICKY;
+            }
+            void dongu(NotificationManager nm) {
+              long son = 0;
+              String arayan = "";
+              while (!Thread.currentThread().isInterrupted()) {
+                try {
+                  String anahtar = getSharedPreferences("s", 0).getString("anahtar", "");
+                  if (anahtar.isEmpty()) { stopSelf(); return; }
+                  java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://sohbet-0l70.onrender.com/bildirim?sonra=" + son).openConnection();
+                  c.setRequestProperty("Authorization", anahtar);
+                  c.setConnectTimeout(15000);
+                  c.setReadTimeout(15000);
+                  try (java.util.Scanner s = new java.util.Scanner(c.getInputStream(), "UTF-8").useDelimiter("\\A")) {
+                    JSONObject j = new JSONObject(s.next());
+                    JSONArray l = j.getJSONArray("liste");
+                    String yeni = j.getString("arayan");
+                    if (!MainActivity.gorunur) {
+                      for (int n = 0; n < l.length(); n++) {
+                        JSONObject m = l.getJSONObject(n);
+                        nm.notify((int) m.getLong("id") + 10, kur("mesaj", m.getString("baslik"), m.getString("metin")));
+                      }
+                      if (!yeni.isEmpty() && !yeni.equals(arayan)) nm.notify(2, kur("mesaj", "📞 " + yeni + " seni arıyor", "Açmak için dokun"));
+                    }
+                    arayan = yeni;
+                    son = j.getLong("son");
+                  }
+                } catch (Exception e) { }
+                try { Thread.sleep(10000); } catch (InterruptedException e) { return; }
+              }
+            }
+            @Override public void onDestroy() { if (is != null) is.interrupt(); }
+          }
           EOF
           cat > app/src/main/java/com/sohbet/app/MainActivity.java <<'EOF'
           package com.sohbet.app;
@@ -77,6 +140,9 @@ jobs:
           import android.webkit.*;
 
           public class MainActivity extends Activity {
+            static boolean gorunur;
+            @Override protected void onResume() { super.onResume(); gorunur = true; }
+            @Override protected void onPause() { super.onPause(); gorunur = false; }
             static final String ADRES = "https://github.com/mustafamirac1967/Sohbet/releases/download/apk/";
             static final int SURUM = ${{ github.run_number }};
             void guncellemeBak(WebView w) {
@@ -103,7 +169,7 @@ jobs:
             }
             @Override protected void onCreate(Bundle b) {
               super.onCreate(b);
-              requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA}, 1);
+              requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA, Manifest.permission.POST_NOTIFICATIONS}, 1);
               WebView w = new WebView(this);
               w.getSettings().setJavaScriptEnabled(true);
               w.getSettings().setDomStorageEnabled(true);
@@ -133,6 +199,13 @@ jobs:
                 }
               });
               setContentView(w);
+              w.addJavascriptInterface(new Object() {
+                @JavascriptInterface public void oturum(String anahtar) {
+                  getSharedPreferences("s", 0).edit().putString("anahtar", anahtar).apply();
+                  Intent servis = new Intent(MainActivity.this, BildirimServisi.class);
+                  if (anahtar.isEmpty()) stopService(servis); else startForegroundService(servis);
+                }
+              }, "Android");
               w.loadUrl("https://sohbet-0l70.onrender.com");
             }
           }
