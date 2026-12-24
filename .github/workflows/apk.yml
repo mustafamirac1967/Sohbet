@@ -53,6 +53,8 @@ jobs:
             <uses-permission android:name="android.permission.RECORD_AUDIO"/>
             <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
             <uses-permission android:name="android.permission.CAMERA"/>
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
             <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
             <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
             <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
@@ -68,6 +70,7 @@ jobs:
                   <category android:name="android.intent.category.LAUNCHER"/>
                 </intent-filter>
               </activity>
+              <service android:name=".EkranServisi" android:exported="false" android:foregroundServiceType="mediaProjection|microphone"/>
               <service android:name=".BildirimServisi" android:exported="false" android:foregroundServiceType="dataSync"/>
             </application>
           </manifest>
@@ -130,6 +133,69 @@ jobs:
             @Override public void onDestroy() { if (is != null) is.interrupt(); }
           }
           EOF
+          cat > app/src/main/java/com/sohbet/app/EkranServisi.java <<'EOF'
+          package com.sohbet.app;
+          import android.app.*;
+          import android.content.*;
+          import android.content.pm.ServiceInfo;
+          import android.graphics.*;
+          import android.hardware.display.*;
+          import android.media.*;
+          import android.media.projection.*;
+          import android.os.*;
+
+          public class EkranServisi extends Service {
+            static java.util.function.Consumer<String> alici;
+            static volatile boolean mesgul;
+            MediaProjection yansi; VirtualDisplay ekran; ImageReader okuyucu; HandlerThread is; long sonKare;
+            public IBinder onBind(Intent i) { return null; }
+            @Override public int onStartCommand(Intent i, int f, int id) {
+              if (i == null || "dur".equals(i.getAction()) || yansi != null) { stopSelf(); return START_NOT_STICKY; }
+              NotificationManager nm = getSystemService(NotificationManager.class);
+              nm.createNotificationChannel(new NotificationChannel("ekran", "Ekran paylaşımı", NotificationManager.IMPORTANCE_LOW));
+              PendingIntent dur = PendingIntent.getService(this, 1, new Intent(this, EkranServisi.class).setAction("dur"), PendingIntent.FLAG_IMMUTABLE);
+              Notification n = new Notification.Builder(this, "ekran").setSmallIcon(android.R.drawable.presence_video_online)
+                  .setContentTitle("Ekranın paylaşılıyor").setContentText("Durdurmak için dokun").setContentIntent(dur).build();
+              try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                  int tur = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
+                  if (Build.VERSION.SDK_INT >= 30 && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == 0) tur |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+                  startForeground(3, n, tur);
+                } else startForeground(3, n);
+                yansi = getSystemService(MediaProjectionManager.class).getMediaProjection(i.getIntExtra("kod", 0), (Intent) i.getParcelableExtra("veri"));
+                is = new HandlerThread("ekran"); is.start();
+                Handler h = new Handler(is.getLooper());
+                yansi.registerCallback(new MediaProjection.Callback() { @Override public void onStop() { stopSelf(); } }, h);
+                android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+                int w = 540, y = (540 * m.heightPixels / m.widthPixels) / 2 * 2;
+                okuyucu = ImageReader.newInstance(w, y, PixelFormat.RGBA_8888, 2);
+                mesgul = false;
+                okuyucu.setOnImageAvailableListener(r -> {
+                  try (Image g = r.acquireLatestImage()) {
+                    if (g == null || mesgul || alici == null || SystemClock.elapsedRealtime() - sonKare < 66) return;
+                    Image.Plane p = g.getPlanes()[0];
+                    Bitmap genis = Bitmap.createBitmap(p.getRowStride() / p.getPixelStride(), y, Bitmap.Config.ARGB_8888);
+                    genis.copyPixelsFromBuffer(p.getBuffer());
+                    java.io.ByteArrayOutputStream c = new java.io.ByteArrayOutputStream();
+                    Bitmap.createBitmap(genis, 0, 0, w, y).compress(Bitmap.CompressFormat.JPEG, 60, c);
+                    sonKare = SystemClock.elapsedRealtime();
+                    mesgul = true;
+                    alici.accept(android.util.Base64.encodeToString(c.toByteArray(), android.util.Base64.NO_WRAP));
+                  } catch (Exception e) { }
+                }, h);
+                ekran = yansi.createVirtualDisplay("sohbet", w, y, m.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, okuyucu.getSurface(), null, h);
+              } catch (Exception e) { stopSelf(); }
+              return START_NOT_STICKY;
+            }
+            @Override public void onDestroy() {
+              if (ekran != null) ekran.release();
+              if (yansi != null) yansi.stop();
+              if (okuyucu != null) okuyucu.close();
+              if (is != null) is.quitSafely();
+              if (alici != null) alici.accept(null);
+            }
+          }
+          EOF
           cat > app/src/main/java/com/sohbet/app/MainActivity.java <<'EOF'
           package com.sohbet.app;
           import android.Manifest;
@@ -162,6 +228,10 @@ jobs:
             }
             ValueCallback<Uri[]> secim;
             @Override protected void onActivityResult(int istek, int sonuc, Intent veri) {
+              if (istek == 3) {
+                if (sonuc == RESULT_OK && veri != null) startForegroundService(new Intent(this, EkranServisi.class).putExtra("kod", sonuc).putExtra("veri", veri));
+                return;
+              }
               if (istek == 2 && secim != null) {
                 secim.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(sonuc, veri));
                 secim = null;
@@ -170,7 +240,12 @@ jobs:
             @Override protected void onCreate(Bundle b) {
               super.onCreate(b);
               requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA, Manifest.permission.POST_NOTIFICATIONS}, 1);
-              WebView w = new WebView(this);
+              // arka planda da sayfa calismaya devam etsin (ekran paylasimi ve ses icin)
+              WebView w = new WebView(this) {
+                @Override protected void onWindowVisibilityChanged(int g) { super.onWindowVisibilityChanged(android.view.View.VISIBLE); }
+              };
+              EkranServisi.alici = kare -> runOnUiThread(() -> w.evaluateJavascript(
+                  kare == null ? "ekranBitti()" : "ekranKare('" + kare + "')", x -> EkranServisi.mesgul = false));
               w.getSettings().setJavaScriptEnabled(true);
               w.getSettings().setDomStorageEnabled(true);
               w.getSettings().setMediaPlaybackRequiresUserGesture(false);
@@ -200,6 +275,10 @@ jobs:
               });
               setContentView(w);
               w.addJavascriptInterface(new Object() {
+                @JavascriptInterface public void ekranBaslat() {
+                  runOnUiThread(() -> startActivityForResult(getSystemService(android.media.projection.MediaProjectionManager.class).createScreenCaptureIntent(), 3));
+                }
+                @JavascriptInterface public void ekranDurdur() { stopService(new Intent(MainActivity.this, EkranServisi.class)); }
                 @JavascriptInterface public void oturum(String anahtar) {
                   getSharedPreferences("s", 0).edit().putString("anahtar", anahtar).apply();
                   Intent servis = new Intent(MainActivity.this, BildirimServisi.class);
