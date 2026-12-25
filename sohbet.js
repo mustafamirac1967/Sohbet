@@ -138,17 +138,7 @@ video{animation:buyu .3s ease-out}
 #mesajlar img{display:block;max-width:min(100%,360px);border-radius:8px}
 #mesajlar p button{min-height:30px;padding:2px 8px;margin:2px}
 #renk{flex:0 0 56px;height:44px;padding:2px}
-#altmenu{display:none}
-#altmenu.acik{display:grid;grid-template-columns:repeat(3,1fr);margin:0 8px;border:1px solid var(--vurgu);border-radius:16px;max-height:45vh;overflow-y:auto;animation:ekranac .3s cubic-bezier(.2,1.3,.4,1)}
-#altmenu button,#altmenu input{min-height:64px;min-width:0;width:100%;box-sizing:border-box;padding:4px;font-size:13px;white-space:normal}
-@media (min-width:700px){
-#ust{display:flex;align-items:center;background:#12121b;flex-shrink:0}
-#ust #kanallar{flex:1;min-width:0}
-#ust #uyeler{max-width:45%;padding:8px}
-#altmenu,#altmenu.acik{display:flex;flex-wrap:wrap;justify-content:center;margin:0 8px;border:0;overflow:visible;animation:none}
-#altmenu:not(.acik)>:not(#ses):not(#sustur):not(#kamera):not(#ekran):not(#ayarac){display:none}
-#altmenu button,#altmenu input{min-height:44px;width:auto}
-}
+
 #uygulama:not([hidden]){animation:ekranac .5s cubic-bezier(.2,.8,.2,1)}
 #giris:not([hidden]){animation:ekranac .5s cubic-bezier(.2,.8,.2,1)}
 @keyframes ekranac{from{opacity:0;transform:translateY(24px) scale(.96)}}
@@ -209,6 +199,33 @@ body.ayna #benim{transform:scaleX(-1)}
 #sunucular button{border-radius:22px;white-space:nowrap}
 #emojiler{flex-wrap:wrap;max-height:30vh;animation:ekranac .25s}
 #sabit{margin:4px 8px;padding:6px 10px;border-left:3px solid var(--vurgu);background:#181824;font-size:.85em;max-height:12vh;overflow-y:auto;flex-shrink:0}
+/* cam tema */
+body,#ayarlar,#acilis,#yan,.pencere{background:linear-gradient(160deg,#2b1459,#7d2f66 60%,#a9503f);color:#fff}
+body{background-attachment:fixed}
+button,input,#ayarlar label,#sesliler div,#sabit{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.28)}
+button,input{border-radius:22px}
+.secili,button:active{background:var(--vurgu);color:#1d0f33}
+input::placeholder{color:#ffffffaa}
+select,option{background:#2b1459;color:#fff}
+#mesajlar p{background:rgba(255,255,255,.12);border-radius:18px;padding:8px 12px;margin:6px 0;width:fit-content;max-width:100%}
+#uygulama{flex-direction:row}
+#orta{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+#baslik{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:20px;font-weight:700;flex-shrink:0}
+#yan{display:flex;flex-direction:column;gap:8px;padding:10px;box-sizing:border-box;overflow-y:auto;position:fixed;top:0;bottom:0;left:0;width:min(290px,82vw);z-index:8;transform:translateX(-105%);transition:transform .35s cubic-bezier(.2,1,.3,1)}
+#yan.acik{transform:none;box-shadow:0 0 0 100vw #0008}
+#yan #sunucular,#yan #kanallar,#yan #uyeler,#yan #altmenu{display:flex;flex-direction:column;padding:0;overflow:visible;margin:0;gap:6px;max-width:none}
+#yan button{width:100%;text-align:left;flex-shrink:0}
+#yan h4{margin:8px 0 0;font-size:12px;opacity:.75;letter-spacing:2px}
+#sag{display:none}
+#yuzen{display:flex;justify-content:space-between;margin:4px 12px 10px;padding:6px;border-radius:32px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(12px);flex-shrink:0;align-self:center;width:min(360px,calc(100% - 24px));box-sizing:border-box;animation:ekranac .4s}
+#yuzen button{width:48px;height:48px;padding:0;border-radius:24px;font-size:20px;border:0}
+@media (min-width:700px){
+#yan{position:static;width:230px;transform:none;transition:none;flex-shrink:0;background:rgba(0,0,0,.22)}
+#yan.acik{box-shadow:none}
+#sag{display:flex;flex-direction:column;gap:6px;width:210px;flex-shrink:0;padding:10px;box-sizing:border-box;overflow-y:auto;background:rgba(0,0,0,.22)}
+#sag #uyeler{display:flex;flex-direction:column;padding:0;overflow:visible;max-width:none}
+#menuac{display:none}
+}
 </style></head><body>
 <script>
 addEventListener('error', function (e) {
@@ -579,7 +596,6 @@ $('yayinses').onclick = () => {
   if (tur === 'ekran') { if (!yayinSesi) yayinSesiKes(); else alert('Sesi vermek için paylaşımı durdurup yeniden başlat'); }
 };
 yayinYaz();
-$('menuac').onclick = () => { $('menuac').textContent = $('altmenu').classList.toggle('acik') ? '✕' : '☰'; };
 $('kaldir').hidden = !navigator.userAgent.includes('Electron');
 $('kaldir').onclick = () => onay('Sohbet bu bilgisayardan kaldırılsın mı? Hesabın ve mesajların silinmez.').then(t => { if (t) location.href = 'sohbet://kaldir'; });
 
@@ -753,7 +769,7 @@ $('kur').onclick = () => { teklif.prompt(); $('kur').hidden = true; };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 let benimDurum = '';
 const ayar = Object.assign({ mik: '', kam: '', yanki: true, gurultu: true, kazanc: true, ses: 100, efektSeviye: 50, mesajSesi: true, zil: true,
-  basKonus: false, kisi: {}, kalite: '480', fps: '60', ekran: '1080', ayna: true, vurgu: '#39ffb0', yazi: '16', siki: false, anim: true, acilis: true },
+  basKonus: false, kisi: {}, kalite: '480', fps: '60', ekran: '1080', ayna: true, vurgu: '#ffffff', yazi: '16', siki: false, anim: true, acilis: true },
   JSON.parse(localStorage.getItem('ayarlar') || '{}'));
 function uygula() {
   localStorage.setItem('ayarlar', JSON.stringify(ayar));
@@ -842,6 +858,37 @@ $('ayarac').onclick = async () => {
   } catch (e) {}
 };
 $('ayarkapat').onclick = () => { panel.hidden = true; };
+// yerlesim: sol menu, orta sohbet, sag kisiler (PC)
+function eleman(etiket, id, ...cocuklar) { const e = document.createElement(etiket); if (id) e.id = id; e.append(...cocuklar); return e; }
+const yan = eleman('div', 'yan'), sag = eleman('div', 'sag', eleman('h4', '', 'KİŞİLER'));
+const kanalAdi = eleman('span', ''), baslik = eleman('div', 'baslik', $('menuac'), kanalAdi);
+const kap = $('uygulama'), ust = $('ust');
+const orta = eleman('div', 'orta');
+yan.append($('sunucular'), eleman('h4', '', 'KANALLAR'), $('kanallar'), eleman('h4', 'kisibaslik', 'KİŞİLER'), $('uyeler'), eleman('h4', '', 'MENÜ'), $('altmenu'));
+ust.remove();
+orta.append(baslik, ...kap.children);
+kap.append(yan, orta, sag);
+const menu = acik => yan.classList.toggle('acik', acik);
+$('menuac').onclick = () => menu();
+yan.addEventListener('click', e => { if (e.target.closest('#kanallar button, #uyeler button')) menu(false); }, true);
+orta.addEventListener('click', e => { if (!e.target.closest('#menuac, #yuzen')) menu(false); }, true);
+const genis = matchMedia('(min-width:700px)');
+function yerlestir() {
+  if (genis.matches) sag.append($('uyeler')); else $('kisibaslik').after($('uyeler'));
+  $('kisibaslik').hidden = genis.matches;
+}
+genis.addEventListener('change', yerlestir); yerlestir();
+const yuzen = eleman('div', 'yuzen');
+for (const [simge, ad, is] of [['☰', 'Menü', () => menu()], ['🎤', 'Ses', () => $('ses').click()], ['📹', 'Kamera', () => sesId ? $('kamera').click() : alert('Önce 🎤 ile sese katıl')],
+    ['🖥️', 'Ekran', () => !sesId ? alert('Önce 🎤 ile sese katıl') : $('ekran').hidden ? alert('Bu cihazda ekran paylaşımı yok') : $('ekran').click()], ['⚙️', 'Ayarlar', () => $('ayarac').click()]]) {
+  const b = dugme(simge, is); b.setAttribute('aria-label', ad); yuzen.append(b);
+}
+orta.append(yuzen);
+setInterval(() => {
+  kanalAdi.textContent = kanal[0] === '@' ? kanal : '# ' + kanal.split('~').pop();
+  yuzen.children[1].className = sesId ? 'secili' : '';
+}, 300);
+if (ayar.vurgu === '#39ffb0') ayar.vurgu = '#ffffff';
 uygula();
 if (!ayar.acilis) $('acilis').remove();
 if (anahtar) ac();
