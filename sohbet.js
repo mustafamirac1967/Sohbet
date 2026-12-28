@@ -47,6 +47,9 @@ function tasi() {
   }
   veri.arkadasTasindi = true; kaydet();
 }
+// Render uyumasin diye sunucu kendi adresini 10 dakikada bir yoklar
+if (process.env.RENDER_EXTERNAL_URL)
+  setInterval(() => fetch(process.env.RENDER_EXTERNAL_URL + '/sw.js').catch(() => {}), 10 * 60 * 1000);
 process.on('SIGTERM', () => (bekleyen ? yaz() : yazma).finally(() => process.exit(0)));
 const var_mi = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const denemeler = new Map();
@@ -247,6 +250,12 @@ select,option{background:#2b1459;color:#fff}
 #gelen button{width:96px;height:96px;border-radius:48px;border:0;font-size:16px}
 #goruldu{display:block;text-align:right;padding:0 14px;opacity:.7;flex-shrink:0}
 #mesajlar img.gif{display:block;max-width:min(100%,320px);border-radius:12px}
+.avatar{cursor:pointer}
+.kart{text-align:center;padding-top:0;overflow:hidden}
+.kart .serit{height:70px;margin:0 -16px}
+.kart .avatar{width:96px;height:96px;font-size:40px;margin:-48px 0 0;border:4px solid #2b1459}
+.kart p{margin:6px 0;overflow-wrap:anywhere}
+.kart small{display:block;opacity:.7}
 </style></head><body>
 <script>
 addEventListener('error', function (e) {
@@ -336,10 +345,27 @@ function degisti(el, ...bilgi) {
   if (el.imza === imza) return false;
   el.imza = imza; return true;
 }
+let kisiler = [];
+function profilKarti(kim) {
+  const u = kisiler.find(x => x.ad === kim) || { ad: kim };
+  const k = document.createElement('dialog'), serit = document.createElement('div');
+  k.className = 'pencere kart'; serit.className = 'serit'; serit.style.background = u.renk || 'var(--vurgu)';
+  const yaz = (etiket, metin) => { if (!metin) return; const e = document.createElement(etiket); e.textContent = metin; k.append(e); };
+  const gun = t => t && new Date(t).toLocaleDateString('tr-TR');
+  k.append(serit, avatar(kim));
+  yaz('h2', kim); yaz('p', u.durum); yaz('p', u.hakkinda);
+  yaz('small', gun(u.tarih) && 'Üyelik: ' + gun(u.tarih));
+  yaz('small', gun(u.dostluk) && 'Arkadaşlık: ' + gun(u.dostluk));
+  if (u.arkadas) k.append(dugme('💬 Mesaj', () => { k.close(); sunucu = ''; sec('@' + kim); }));
+  k.append(dugme('Kapat', () => k.close()));
+  k.onclose = () => k.remove();
+  document.body.append(k); k.showModal();
+}
 function avatar(kim) {
   const a = document.createElement(avatarlar[kim] ? 'img' : 'span'); a.className = 'avatar';
   if (avatarlar[kim]) { a.src = '/foto/' + avatarlar[kim]; a.alt = ''; }
   else a.textContent = (kim[0] || '?').toUpperCase();
+  a.onclick = e => { e.stopPropagation(); if (!a.closest('.kart, #gelen')) profilKarti(kim); };
   return a;
 }
 function mesajCiz(m) {
@@ -398,6 +424,7 @@ async function yenile() {
       }
       renkler = Object.fromEntries(j.uyeler.map(u => [u.ad, u.renk]));
       benimDurum = (j.uyeler.find(u => u.ad === ben) || {}).durum || '';
+      kisiler = j.uyeler;
       avatarlar = Object.fromEntries(j.uyeler.map(u => [u.ad, u.avatar]));
       if (degisti($('yasaklar'), j.yasaklilar)) $('yasaklar').replaceChildren(...j.yasaklilar.map(x => dugme('Engeli kaldır: ' + x, () => islem('/engelle', { ad: x, kaldir: true }))));
       if (degisti($('benimfoto'), ben, avatarlar[ben])) $('benimfoto').replaceChildren(avatar(ben));
@@ -500,7 +527,7 @@ $('dosya').onchange = async () => {
   } catch (x) { alert(x.message); }
   $('dosya').value = '';
 };
-$('profil').onclick = () => islem('/profil', { renk: $('renk').value, durum: $('durum').value });
+$('profil').onclick = () => islem('/profil', { renk: $('renk').value, durum: $('durum').value, hakkinda: $('hakkinda').value });
 $('kanalsil').onclick = () => onay('Kanal silinsin mi?').then(t => t && islem('/kanalsil', { ad: kanal }).then(() => sec(sunucu ? sunucu + '~genel' : '')));
 $('yeni').onclick = async () => {
   const isim = await sor('Kanal adı (küçük harf, rakam)');
@@ -875,7 +902,9 @@ fotoSec.onchange = async () => {
   } catch (x) { alert(x.message); }
   fotoSec.value = '';
 };
-bolumler[0].append(benimFoto, fotoDugme, fotoSec, $('renk'), $('durum'), $('profil'));
+const hakkinda = document.createElement('input'); hakkinda.id = 'hakkinda'; hakkinda.placeholder = 'Hakkında (profil kartında görünür)'; hakkinda.maxLength = 160;
+const kartim = dugme('👤 Profil kartımı gör', () => profilKarti(ben));
+bolumler[0].append(benimFoto, fotoDugme, fotoSec, $('renk'), $('durum'), hakkinda, $('profil'), kartim);
 satir(1, 'Mikrofon', 'mik', 'sec', [['', 'Varsayılan']]);
 satir(1, 'Yankı engelleme', 'yanki', 'checkbox');
 satir(1, 'Gürültü azaltma', 'gurultu', 'checkbox');
@@ -907,6 +936,7 @@ bolumler[4].append(yasakDiv, degistir, $('cik'), $('kaldir'));
 $('ayarac').onclick = async () => {
   panel.hidden = false;
   $('renk').value = renkler[ben] || ayar.vurgu; $('durum').value = benimDurum;
+  $('hakkinda').value = (kisiler.find(u => u.ad === ben) || {}).hakkinda || '';
   try {
     const liste = await navigator.mediaDevices.enumerateDevices();
     for (const [id, tur] of [['mik', 'audioinput'], ['kam', 'videoinput']]) {
@@ -1040,7 +1070,7 @@ const sunucu = http.createServer(async (req, res) => {
         const tuz = crypto.randomBytes(16).toString('hex');
         const ozet = (await scrypt(sifre, tuz, 32)).toString('hex');
         if (var_mi(veri.kullanicilar, ad)) return yanit(res, 400, { hata: 'Bu ad alınmış' });
-        veri.kullanicilar[ad] = { tuz, ozet };
+        veri.kullanicilar[ad] = { tuz, ozet, tarih: Date.now() };
       } else {
         const k = var_mi(veri.kullanicilar, ad) && veri.kullanicilar[ad];
         if (!k || (await scrypt(sifre, k.tuz, 32)).toString('hex') !== k.ozet) return hatali('Ad veya şifre yanlış');
@@ -1071,7 +1101,8 @@ const sunucu = http.createServer(async (req, res) => {
       const okunmadi = veri.okunmadi[ad] || [];
       if (k[0] === '@' && okunmadi.includes(k.slice(1))) { veri.okunmadi[ad] = okunmadi.filter(x => x !== k.slice(1)); kaydet(); }
       const uyeler = Object.keys(veri.kullanicilar).filter(x => !(veri.yasak && veri.yasak[x]) && (x === ad || arkadasMi(ad, x) || Object.values(sunuculari()).some(y => y.uyeler.includes(ad) && y.uyeler.includes(x)))).map(x => ({ ad: x, arkadas: arkadasMi(ad, x),
-        acik: simdi - (cevrimici.get(x) || 0) < 8000, renk: veri.kullanicilar[x].renk, durum: veri.kullanicilar[x].durum, avatar: veri.kullanicilar[x].avatar }));
+        acik: simdi - (cevrimici.get(x) || 0) < 8000, renk: veri.kullanicilar[x].renk, durum: veri.kullanicilar[x].durum, avatar: veri.kullanicilar[x].avatar,
+        hakkinda: veri.kullanicilar[x].hakkinda, tarih: veri.kullanicilar[x].tarih, dostluk: (veri.kullanicilar[ad].arkadasTarih || {})[x] }));
       const yazanlar = [...yaziyor].filter(([x, y]) => x !== ad && simdi - y.t < 4000 && (k[0] === '@' ? x === k.slice(1) && y.k === '@' + ad : y.k === k)).map(([x]) => x);
       const sestekiler = [...sesteki.values()].filter(u => simdi - u.t < 8000);
       const arayanlar = sestekiler.filter(u => u.ad !== ad && u.oda[0] === '@' && u.oda.slice(1).split('|').includes(ad) && !u.red && !u.bitti && !sestekiler.some(x => x.ad === ad && x.oda === u.oda)).map(u => u.ad);
@@ -1156,6 +1187,7 @@ const sunucu = http.createServer(async (req, res) => {
       const u = veri.kullanicilar[ad];
       if (/^#[0-9a-f]{6}$/.test(g.renk)) u.renk = g.renk;
       u.durum = String(g.durum || '').slice(0, 40);
+      if (typeof g.hakkinda === 'string') u.hakkinda = g.hakkinda.slice(0, 160);
       if (typeof g.foto === 'string' && g.foto.length < 60000 && /^[A-Za-z0-9+/=]+$/.test(g.foto)) {
         await fotoSil(u.avatar);
         u.avatar = crypto.randomBytes(16).toString('hex');
@@ -1187,9 +1219,10 @@ const sunucu = http.createServer(async (req, res) => {
       if (h === ad || !var_mi(veri.kullanicilar, h)) return yanit(res, 400, { hata: 'Böyle bir kullanıcı yok' });
       const o = veri.kullanicilar[h], bag = () => { ben.arkadas = [...new Set([...arkadaslar(ad), h])]; o.arkadas = [...new Set([...arkadaslar(h), ad])]; };
       const bekleyen = (ben.istek || []).includes(h);
+      const tarihle = () => { if (arkadasMi(ad, h)) return; for (const [u, k] of [[ben, h], [o, ad]]) { u.arkadasTarih = u.arkadasTarih || {}; u.arkadasTarih[k] = Date.now(); } };
       if (g.tur === 'sil') { ben.arkadas = arkadaslar(ad).filter(x => x !== h); o.arkadas = arkadaslar(h).filter(x => x !== ad); }
       else if (g.tur !== 'iste' && g.tur !== 'kabul' && g.tur !== 'red') return yanit(res, 400, { hata: 'Geçersiz' });
-      else if (bekleyen && g.tur !== 'red') bag();
+      else if (bekleyen && g.tur !== 'red') { tarihle(); bag(); }
       else if (g.tur === 'iste' && !arkadasMi(ad, h)) o.istek = [...new Set([...(o.istek || []), ad])].slice(-50);
       if (g.tur !== 'iste' || bekleyen) ben.istek = (ben.istek || []).filter(x => x !== h);
       kaydet();
