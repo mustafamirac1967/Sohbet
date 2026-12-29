@@ -23,7 +23,7 @@ jobs:
             "main": "main.js",
             "author": "sohbet",
             "devDependencies": { "electron": "38.0.0", "electron-builder": "26.0.12" },
-            "build": { "appId": "com.sohbet.app", "productName": "Sohbet", "win": { "target": "nsis", "icon": "build/icon.ico" },
+            "build": { "appId": "com.sohbet.app", "productName": "Pingo", "win": { "target": "nsis", "icon": "build/icon.ico" },
             "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": false, "include": "build/installer.nsh", "warningsAsErrors": false } }
           }
           EOF
@@ -31,15 +31,20 @@ jobs:
           const fs = require('fs'), zlib = require('zlib');
           fs.mkdirSync('build', { recursive: true });
           // Neon zemin uzerine konusma balonu
+          function pingo(x, y) { // x, y: 0..200
+            const yuvarlak = (l, t, w, h, r) => { const dx = Math.max(l + r - x, 0, x - (l + w - r)), dy = Math.max(t + r - y, 0, y - (t + h - r)); return x >= l && x <= l + w && y >= t && y <= t + h && dx * dx + dy * dy <= r * r; };
+            const daire = (cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r;
+            if (daire(76, 108, 10) || daire(124, 108, 10)) return [43, 20, 89];
+            if (Math.abs(x - 100) <= 20 && Math.abs(y - (132 + 8 * (1 - ((x - 100) / 20) ** 2))) <= 4) return [43, 20, 89];
+            if (yuvarlak(20, 90, 28, 48, 14) || yuvarlak(152, 90, 28, 48, 14)) return [215, 109, 90];
+            const kuyruk = y >= 154 && y <= 184 && x >= 62 - (y - 154) * 0.2 && x <= 92 - (y - 162) * 1.6 && x <= 92;
+            if (yuvarlak(34, 68, 132, 94, 44) || kuyruk || (y < 98 && daire(100, 98, 64) && !daire(100, 98, 52))) return [255, 255, 255];
+            const t = y / 200;
+            return [43 + Math.round(120 * t), 20 + Math.round(60 * t), 89 - Math.round(20 * t)];
+          }
           function renk(x, y, w, h) {
-            const n = Math.min(w, h) * 0.8, a = (x - (w - n) / 2) / n, b = (y - (h - n) / 2) / n;
-            const balon = (a > .1 && a < .9 && b > .18 && b < .68) || (a > .2 && a < .42 && b >= .68 && b < .86);
-            if (balon) {
-              const nokta = [.3, .5, .7].some(c => (a - c) ** 2 + (b - .43) ** 2 < .004);
-              return nokta ? [11, 11, 16] : [57, 255, 176];
-            }
-            const t = y / h;
-            return [11, 11 + Math.round(40 * t), 16 + Math.round(24 * t)];
+            const n = Math.min(w, h), a = (x - (w - n) / 2) * 200 / n, b = (y - (h - n) / 2) * 200 / n;
+            return a >= 0 && a <= 200 && b >= 0 && b <= 200 ? pingo(a, b) : pingo(0, y * 200 / h);
           }
           function bmp(ad, w, h) {
             const satir = Math.ceil(w * 3 / 4) * 4, b = Buffer.alloc(54 + satir * h);
@@ -80,7 +85,7 @@ jobs:
             SetSilent silent
           !macroend
           !macro customInstall
-            Exec '"$INSTDIR\Sohbet.exe"'
+            Exec '"$INSTDIR\Pingo.exe"'
           !macroend
           !macro customUnInit
             SetSilent silent
@@ -118,7 +123,7 @@ jobs:
             w.on('close', olay => { if (!cikiliyor) { olay.preventDefault(); w.hide(); } });
             app.getFileIcon(process.execPath).then(ikon => {
               tepsi = new Tray(ikon);
-              tepsi.setToolTip('Sohbet');
+              tepsi.setToolTip('Pingo');
               tepsi.setContextMenu(Menu.buildFromTemplate([{ label: 'Aç', click: () => w.show() }, { label: 'Tamamen kapat', click: () => app.quit() }]));
               tepsi.on('click', () => w.show());
             });
@@ -127,7 +132,7 @@ jobs:
             w.webContents.on('will-navigate', (olay, adres) => {
               if (!adres.startsWith('sohbet://kaldir')) return;
               olay.preventDefault();
-              spawn(path.join(path.dirname(app.getPath('exe')), 'Uninstall Sohbet.exe'), [], { detached: true, stdio: 'ignore' }).unref();
+              spawn(path.join(path.dirname(app.getPath('exe')), 'Uninstall Pingo.exe'), [], { detached: true, stdio: 'ignore' }).unref();
               app.quit();
             });
             w.webContents.on('did-finish-load', () => {
