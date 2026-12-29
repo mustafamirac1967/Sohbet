@@ -92,20 +92,29 @@ function parca(tip, d) {
   u.writeUInt32BE(d.length); s.writeUInt32BE(crc(g));
   return Buffer.concat([u, g, s]);
 }
+function pingo(x, y) { // x, y: 0..200
+  const yuvarlak = (l, t, w, h, r) => { const dx = Math.max(l + r - x, 0, x - (l + w - r)), dy = Math.max(t + r - y, 0, y - (t + h - r)); return x >= l && x <= l + w && y >= t && y <= t + h && dx * dx + dy * dy <= r * r; };
+  const daire = (cx, cy, r) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r;
+  if (daire(76, 108, 10) || daire(124, 108, 10)) return [43, 20, 89];
+  if (Math.abs(x - 100) <= 20 && Math.abs(y - (132 + 8 * (1 - ((x - 100) / 20) ** 2))) <= 4) return [43, 20, 89];
+  if (yuvarlak(20, 90, 28, 48, 14) || yuvarlak(152, 90, 28, 48, 14)) return [215, 109, 90];
+  const kuyruk = y >= 154 && y <= 184 && x >= 62 - (y - 154) * 0.2 && x <= 92 - (y - 162) * 1.6 && x <= 92;
+  if (yuvarlak(34, 68, 132, 94, 44) || kuyruk || (y < 98 && daire(100, 98, 64) && !daire(100, 98, 52))) return [255, 255, 255];
+  const t = y / 200;
+  return [43 + Math.round(120 * t), 20 + Math.round(60 * t), 89 - Math.round(20 * t)];
+}
 function ikon(n) {
   const h = Buffer.alloc(13); h.writeUInt32BE(n, 0); h.writeUInt32BE(n, 4); h[8] = 8; h[9] = 2;
   const p = Buffer.alloc((n * 3 + 1) * n);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const a = x / n, b = y / n;
-    const balon = (a > .22 && a < .78 && b > .28 && b < .62) || (a > .3 && a < .44 && b >= .62 && b < .74);
-    p.set(balon ? [255, 255, 255] : [15, 118, 110], y * (n * 3 + 1) + 1 + x * 3);
+    p.set(pingo(x * 200 / n, y * 200 / n), y * (n * 3 + 1) + 1 + x * 3);
   }
   return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), parca('IHDR', h),
     parca('IDAT', zlib.deflateSync(p)), parca('IEND', Buffer.alloc(0))]);
 }
 const IKON192 = ikon(192), IKON512 = ikon(512);
 
-const MANIFEST = JSON.stringify({ name: 'Sohbet', short_name: 'Sohbet', start_url: '/', display: 'standalone',
+const MANIFEST = JSON.stringify({ name: 'Pingo', short_name: 'Pingo', start_url: '/', display: 'standalone',
   background_color: '#111827', theme_color: '#0f766e',
   icons: [{ src: '/192.png', sizes: '192x192', type: 'image/png' }, { src: '/512.png', sizes: '512x512', type: 'image/png' }] });
 const SW = `self.addEventListener('fetch', e => {});`;
@@ -256,6 +265,7 @@ select,option{background:#2b1459;color:#fff}
 .kart .avatar{width:96px;height:96px;font-size:40px;margin:-48px 0 0;border:4px solid #2b1459}
 .kart p{margin:6px 0;overflow-wrap:anywhere}
 .kart small{display:block;opacity:.7}
+.logo{background:linear-gradient(160deg,#2b1459,#7d2f66 60%,#d76d5a);box-shadow:0 0 30px #d76d5a99}
 </style></head><body>
 <script>
 addEventListener('error', function (e) {
@@ -264,9 +274,9 @@ addEventListener('error', function (e) {
   k.id = 'hatakutu'; k.textContent = 'Hata: ' + e.message + ' (satır ' + e.lineno + ')';
 });
 </script>
-<div id="acilis"><div class="logo">💬</div><div class="isim"><span style="animation-delay:0.35s">S</span><span style="animation-delay:0.44s">O</span><span style="animation-delay:0.53s">H</span><span style="animation-delay:0.62s">B</span><span style="animation-delay:0.71s">E</span><span style="animation-delay:0.80s">T</span></div><div class="cubuk"><i></i></div></div>
+<div id="acilis"><div class="logo"><svg viewBox="0 0 200 200" width="96" height="96"><path d="M42 98a58 58 0 0 1 116 0" fill="none" stroke="#fff" stroke-width="12"/><rect x="34" y="68" width="132" height="94" rx="44" fill="#fff"/><rect x="20" y="90" width="28" height="48" rx="14" fill="#d76d5a"/><rect x="152" y="90" width="28" height="48" rx="14" fill="#d76d5a"/><path d="M62 154L56 184L92 162Z" fill="#fff"/><circle cx="76" cy="108" r="10" fill="#2b1459"/><circle cx="124" cy="108" r="10" fill="#2b1459"/><path d="M80 132Q100 148 120 132" fill="none" stroke="#2b1459" stroke-width="8" stroke-linecap="round"/></svg></div><div class="isim"><span style="animation-delay:0.35s">P</span><span style="animation-delay:0.44s">I</span><span style="animation-delay:0.53s">N</span><span style="animation-delay:0.62s">G</span><span style="animation-delay:0.71s">O</span></div><div class="cubuk"><i></i></div></div>
 <form id="giris">
-<h2>Sohbet</h2>
+<h2>Pingo</h2>
 <input id="ad" placeholder="Kullanıcı adı" autocomplete="username">
 <input id="sifre" type="password" placeholder="Şifre (en az 6)" autocomplete="current-password">
 <input id="davet" placeholder="Davet kodu (yalnız kayıt için)">
@@ -680,7 +690,7 @@ $('yayinses').onclick = () => {
 };
 yayinYaz();
 $('kaldir').hidden = !navigator.userAgent.includes('Electron');
-$('kaldir').onclick = () => onay('Sohbet bu bilgisayardan kaldırılsın mı? Hesabın ve mesajların silinmez.').then(t => { if (t) location.href = 'sohbet://kaldir'; });
+$('kaldir').onclick = () => onay('Pingo bu bilgisayardan kaldırılsın mı? Hesabın ve mesajların silinmez.').then(t => { if (t) location.href = 'sohbet://kaldir'; });
 
 let ac2, efektAcik = localStorage.getItem('efekt') !== 'kapali', sesdekiler = null;
 const efektYaz = () => $('efekt').textContent = 'Efekt sesleri: ' + (efektAcik ? 'açık' : 'kapalı');
@@ -999,6 +1009,7 @@ if (ayar.vurgu === '#39ffb0') ayar.vurgu = '#ffffff';
 uygula();
 if (!ayar.acilis) $('acilis').remove();
 if (anahtar) ac();
+setTimeout(() => { document.title = 'Pingo'; }, 6000);
 setTimeout(() => {
   if ($('acilis')) $('acilis').classList.add('git');
   document.body.classList.add('sirayla');
