@@ -85,6 +85,7 @@ jobs:
             SetSilent silent
           !macroend
           !macro customInstall
+            WriteRegStr SHCTX "@{UNINSTALL_REGISTRY_KEY}" "UninstallString" '"$INSTDIR\Uninstall Pingo.exe" /currentuser /S'
             Exec '"$INSTDIR\Pingo.exe"'
           !macroend
           !macro customUnInit
@@ -114,6 +115,38 @@ jobs:
           if (!app.requestSingleInstanceLock()) app.exit();
           app.on('second-instance', () => pencere && pencere.show());
           app.on('before-quit', () => { cikiliyor = true; });
+          const VEDA = `<!DOCTYPE html><meta charset="utf-8"><style>
+          html,body{margin:0;height:100%;overflow:hidden;font-family:Segoe UI,sans-serif;color:#fff;text-align:center}
+          body{display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,#2b1459,#7d2f66 60%,#a9503f);border-radius:28px;animation:gel .5s}
+          svg{animation:salla 1.4s ease-in-out infinite;transform-origin:50% 90%}
+          h1{margin:18px 0 8px;font-size:28px;animation:yuksel .6s .2s both}
+          p{margin:4px 36px;font-size:15px;line-height:1.5;animation:yuksel .6s both}
+          p:nth-of-type(1){animation-delay:.6s}p:nth-of-type(2){animation-delay:1.4s}p:nth-of-type(3){animation-delay:2.4s}
+          .cubuk{position:fixed;left:40px;right:40px;bottom:28px;height:5px;border-radius:5px;background:#fff3}
+          .cubuk i{display:block;height:100%;border-radius:5px;background:#fff;animation:dol 7s linear both}
+          @keyframes gel{from{opacity:0;transform:scale(.85)}}
+          @keyframes yuksel{from{opacity:0;transform:translateY(20px)}}
+          @keyframes salla{50%{transform:rotate(12deg)}}
+          @keyframes dol{from{width:0}to{width:100%}}
+          </style>
+          <svg viewBox="0 0 200 200" width="130" height="130"><path d="M42 98a58 58 0 0 1 116 0" fill="none" stroke="#fff" stroke-width="12"/><rect x="34" y="68" width="132" height="94" rx="44" fill="#fff"/><rect x="20" y="90" width="28" height="48" rx="14" fill="#d76d5a"/><rect x="152" y="90" width="28" height="48" rx="14" fill="#d76d5a"/><path d="M62 154L56 184L92 162Z" fill="#fff"/><circle cx="76" cy="108" r="10" fill="#2b1459"/><circle cx="124" cy="108" r="10" fill="#2b1459"/><path d="M80 132Q100 148 120 132" fill="none" stroke="#2b1459" stroke-width="8" stroke-linecap="round"/></svg>
+          <h1>Teşekkür ederiz 💜</h1>
+          <p>Pingo'da geçirdiğin her sohbet, her kahkaha ve her gece yarısı araması için.</p>
+          <p>Hesabın ve arkadaşların seni bekliyor olacak.</p>
+          <p>Kendine iyi bak. Yine görüşelim! 👋</p>
+          <div class="cubuk"><i></i></div>`;
+          let vedada = false;
+          function vedaEt() {
+            if (vedada) return;
+            vedada = cikiliyor = true;
+            const v = new BrowserWindow({ width: 440, height: 520, frame: false, transparent: true, resizable: false, alwaysOnTop: true, center: true });
+            v.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(VEDA));
+            if (pencere) pencere.hide();
+            setTimeout(() => {
+              spawn(path.join(path.dirname(app.getPath('exe')), 'Uninstall Pingo.exe'), ['/currentuser', '/S'], { detached: true, stdio: 'ignore' }).unref();
+              app.quit();
+            }, 7000);
+          }
           app.whenReady().then(() => {
             session.defaultSession.setDisplayMediaRequestHandler((istek, cevap) => {
               desktopCapturer.getSources({ types: ['screen'] }).then(k => cevap(istek.audioRequested ? { video: k[0], audio: 'loopback' } : { video: k[0] }));
@@ -132,8 +165,7 @@ jobs:
             w.webContents.on('will-navigate', (olay, adres) => {
               if (!adres.startsWith('sohbet://kaldir')) return;
               olay.preventDefault();
-              spawn(path.join(path.dirname(app.getPath('exe')), 'Uninstall Pingo.exe'), [], { detached: true, stdio: 'ignore' }).unref();
-              app.quit();
+              vedaEt();
             });
             w.webContents.on('did-finish-load', () => {
               if (!bakildi && w.getTitle().startsWith('Sohbet')) { bakildi = true; guncellemeBak(w); }
