@@ -39,6 +39,7 @@ async function yukle() {
   kaydet();
 }
 function tasi() {
+  for (const id in veri.sunucular || {}) if (!veri.kanallar[id + '~+genel']) { veri.kanallar[id + '~+genel'] = []; kaydet(); }
   if (veri.arkadasTasindi) return;
   for (const k in veri.ozel || {}) {
     const [a, b] = k.split('|');
@@ -266,6 +267,14 @@ select,option{background:#2b1459;color:#fff}
 .kart p{margin:6px 0;overflow-wrap:anywhere}
 .kart small{display:block;opacity:.7}
 .logo{background:linear-gradient(160deg,#2b1459,#7d2f66 60%,#d76d5a);box-shadow:0 0 30px #d76d5a99}
+#veda{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:linear-gradient(160deg,#2b1459,#7d2f66 60%,#a9503f);animation:ekranac .6s}
+#veda .logo{width:120px;height:120px}
+#veda h1,#veda p,#veda small{margin:0;max-width:520px;animation:gel .8s both}
+#veda h1{font-size:34px}
+#veda .cubuk{width:260px;margin-top:18px}
+#veda .cubuk i{background:#fff;animation:dol 7s linear both}
+#seskanallari{display:flex;flex-direction:column;gap:6px;flex-shrink:0}
+.sesteki{display:flex;align-items:center;padding-left:22px;font-size:.9em;animation:ekranac .3s}
 </style></head><body>
 <script>
 addEventListener('error', function (e) {
@@ -274,6 +283,7 @@ addEventListener('error', function (e) {
   k.id = 'hatakutu'; k.textContent = 'Hata: ' + e.message + ' (satır ' + e.lineno + ')';
 });
 </script>
+<template id="veda-logo"><div class="logo"><svg viewBox="0 0 200 200" width="96" height="96"><path d="M42 98a58 58 0 0 1 116 0" fill="none" stroke="#fff" stroke-width="12"/><rect x="34" y="68" width="132" height="94" rx="44" fill="#fff"/><rect x="20" y="90" width="28" height="48" rx="14" fill="#d76d5a"/><rect x="152" y="90" width="28" height="48" rx="14" fill="#d76d5a"/><path d="M62 154L56 184L92 162Z" fill="#fff"/><circle cx="76" cy="108" r="10" fill="#2b1459"/><circle cx="124" cy="108" r="10" fill="#2b1459"/><path d="M80 132Q100 148 120 132" fill="none" stroke="#2b1459" stroke-width="8" stroke-linecap="round"/></svg></div></template>
 <div id="acilis"><div class="logo"><svg viewBox="0 0 200 200" width="96" height="96"><path d="M42 98a58 58 0 0 1 116 0" fill="none" stroke="#fff" stroke-width="12"/><rect x="34" y="68" width="132" height="94" rx="44" fill="#fff"/><rect x="20" y="90" width="28" height="48" rx="14" fill="#d76d5a"/><rect x="152" y="90" width="28" height="48" rx="14" fill="#d76d5a"/><path d="M62 154L56 184L92 162Z" fill="#fff"/><circle cx="76" cy="108" r="10" fill="#2b1459"/><circle cx="124" cy="108" r="10" fill="#2b1459"/><path d="M80 132Q100 148 120 132" fill="none" stroke="#2b1459" stroke-width="8" stroke-linecap="round"/></svg></div><div class="isim"><span style="animation-delay:0.35s">P</span><span style="animation-delay:0.44s">I</span><span style="animation-delay:0.53s">N</span><span style="animation-delay:0.62s">G</span><span style="animation-delay:0.71s">O</span></div><div class="cubuk"><i></i></div></div>
 <form id="giris">
 <h2>Pingo</h2>
@@ -442,7 +452,7 @@ async function yenile() {
       if (avatarImza !== null && imza !== avatarImza) { $('mesajlar').replaceChildren(); son = 0; j.mesajlar = []; }
       avatarImza = imza;
       $('kanalsil').hidden = !admin || !k.includes('~') || k.endsWith('~genel');
-      if (degisti($('kanallar'), j.kanallar, kanal)) $('kanallar').replaceChildren(...j.kanallar.map(x => {
+      if (degisti($('kanallar'), j.kanallar, kanal)) $('kanallar').replaceChildren(...j.kanallar.filter(x => !x.includes('~+')).map(x => {
         const b = dugme('# ' + x.split('~').pop(), () => sec(x)); b.className = x === kanal ? 'secili' : ''; return b;
       }));
       if (degisti($('uyeler'), [j.istekler, j.uyeler, j.yeni, kanal, ben, admin])) $('uyeler').replaceChildren(...j.uyeler.filter(u => u.arkadas).map(u => {
@@ -480,6 +490,12 @@ async function yenile() {
         else { $('mesajlar').append(mesajCiz(m)); $('mesajlar').scrollTop = $('mesajlar').scrollHeight; }
         son = Math.max(son, m.v || m.id);
       }
+      seslerim = j.kanallar.filter(x => x.includes('~+'));
+      if ($('seskanallari') && degisti($('seskanallari'), [seslerim, j.odalar, sesId && oda])) $('seskanallari').replaceChildren(...seslerim.flatMap(x => {
+        const b = dugme('🔊 ' + x.split('+').pop(), () => sesKanali(x));
+        b.className = sesId && oda === x ? 'secili' : '';
+        return [b, ...(j.odalar[x] || []).map(kim => { const e = document.createElement('div'); e.className = 'sesteki'; e.append(avatar(kim), kim); return e; })];
+      }));
       modum = j.mod; modlar = j.modlar; patron = j.patron;
       $('sabit').hidden = !sabitler.size;
       if (degisti($('sabit'), [...sabitler])) $('sabit').replaceChildren(...[...sabitler.values()].map(y => { const q = document.createElement('div'); q.textContent = '📌 ' + y; return q; }));
@@ -544,6 +560,27 @@ $('yeni').onclick = async () => {
   if (isim) try { await iste('/kanal', { ad: isim, sunucu }); sec((sunucu ? sunucu + '~' : '') + isim); } catch (x) { alert(x.message); }
 };
 $('cik').onclick = cikis;
+var hedefOda = '', seslerim = [];
+function sesKanali(x) {
+  if (sesId && oda === x) return;
+  if (sesId) sesCik();
+  hedefOda = x; $('ses').click();
+}
+function vedaEt() {
+  if ($('ayarlar')) $('ayarlar').hidden = true;
+  sesCik();
+  const e = document.createElement('div'); e.id = 'veda';
+  const logo = document.querySelector('#veda-logo').content.cloneNode(true);
+  const yaz = (etiket, metin, gecikme) => { const x = document.createElement(etiket); x.textContent = metin; x.style.animationDelay = gecikme + 's'; e.append(x); };
+  e.append(logo);
+  yaz('h1', 'Teşekkürler' + (ben ? ', ' + ben : '') + '! 💜', .3);
+  yaz('p', 'Pingo’da geçirdiğin her sohbet, her kahkaha ve her gece yarısı araması için.', 1);
+  yaz('p', 'Hesabın ve mesajların seni burada bekliyor olacak. Kendine iyi bak, yine görüşelim. 👋', 1.8);
+  const c = document.createElement('div'); c.className = 'cubuk'; c.append(document.createElement('i')); e.append(c);
+  yaz('small', 'Pingo bilgisayarından kaldırılıyor...', 2.4);
+  document.body.append(e); cal(784, 659, 523, 392);
+  setTimeout(() => { location.href = 'sohbet://kaldir'; }, 7000);
+}
 var buzlar = [{ urls: 'stun:stun.l.google.com:19302' }];
 function gelenArama(kim) {
   let e = $('gelen');
@@ -565,6 +602,7 @@ function sunucuAyar(bu) {
   const yap = (tur, deger) => { k.close(); islem('/sunucuayar', { id: bu.id, tur, deger }); };
   k.onclose = () => k.remove();
   k.append(dugme('✏️ Adını değiştir', async () => { k.close(); const yeni = await sor('Yeni sunucu adı'); if (yeni) yap('ad', yeni); }),
+    ...seslerim.filter(x => !x.endsWith('~+genel')).map(x => dugme('Ses kanalını sil: ' + x.split('+').pop(), () => yap('seskanalsil', x))),
     ...bu.uyeler.filter(x => x !== ben).map(x => dugme('Çıkar: ' + x, () => yap('cikar', x))), dugme('Kapat', () => k.close()));
   document.body.append(k); k.showModal();
 }
@@ -690,7 +728,7 @@ $('yayinses').onclick = () => {
 };
 yayinYaz();
 $('kaldir').hidden = !navigator.userAgent.includes('Electron');
-$('kaldir').onclick = () => onay('Pingo bu bilgisayardan kaldırılsın mı? Hesabın ve mesajların silinmez.').then(t => { if (t) location.href = 'sohbet://kaldir'; });
+$('kaldir').onclick = () => onay('Pingo bu bilgisayardan kaldırılsın mı? Hesabın ve mesajların silinmez.').then(t => { if (t) vedaEt(); });
 
 let ac2, efektAcik = localStorage.getItem('efekt') !== 'kapali', sesdekiler = null;
 const efektYaz = () => $('efekt').textContent = 'Efekt sesleri: ' + (efektAcik ? 'açık' : 'kapalı');
@@ -767,7 +805,7 @@ async function sesDongu() {
       sesdekiler = simdiki;
       for (const u of j.uyeler) if (esler.has(u.id)) esler.get(u.id).ad = u.ad;
       for (const u of j.uyeler) if (esler.has(u.id)) esler.get(u.id).gor.hidden = !u.gor;
-      $('sesdurum').textContent = (oda[0] === '@' ? 'Özel arama (' + oda.slice(1) + '): sen' : 'Seste (#' + oda + '): sen') + j.uyeler.map(u => ', ' + u.ad).join('');
+      $('sesdurum').textContent = (oda[0] === '@' ? 'Özel arama (' + oda.slice(1) + '): sen' : 'Seste (' + oda.split('~').pop().replace('+', '🔊 ') + '): sen') + j.uyeler.map(u => ', ' + u.ad).join('');
     }
   } catch (e) {}
   sesMesgul = false;
@@ -790,7 +828,7 @@ $('ses').onclick = async () => {
   karisim = ac2.createMediaStreamDestination(); // mikrofon + yayin sesi
   if (mik.getAudioTracks().length) ac2.createMediaStreamSource(mik).connect(karisim);
   cal(330, 440, 659);
-  oda = kanal; sesId = Math.random().toString(36).slice(2, 12);
+  oda = hedefOda || kanal; hedefOda = ''; sesId = Math.random().toString(36).slice(2, 12);
   $('kamera').hidden = false;
   $('ekran').hidden = !androidEkran() && (/Android|iPhone|iPad/.test(navigator.userAgent) || !navigator.mediaDevices.getDisplayMedia);
   if (ayar.basKonus && mik.getAudioTracks()[0]) mik.getAudioTracks()[0].enabled = false;
@@ -963,7 +1001,7 @@ const yan = eleman('div', 'yan'), sag = eleman('div', 'sag', eleman('h4', '', 'K
 const kanalAdi = eleman('span', ''), baslik = eleman('div', 'baslik', $('menuac'), kanalAdi);
 const kap = $('uygulama'), ust = $('ust');
 const orta = eleman('div', 'orta');
-yan.append($('sunucular'), eleman('h4', '', 'KANALLAR'), $('kanallar'), eleman('h4', 'kisibaslik', 'KİŞİLER'), $('uyeler'), eleman('h4', '', 'MENÜ'), $('altmenu'));
+yan.append($('sunucular'), eleman('h4', '', 'KANALLAR'), $('kanallar'), eleman('h4', 'sesbaslik', 'SES KANALLARI'), eleman('div', 'seskanallari'), eleman('h4', 'kisibaslik', 'KİŞİLER'), $('uyeler'), eleman('h4', '', 'MENÜ'), $('altmenu'));
 ust.remove();
 orta.append(baslik, ...kap.children);
 kap.append(yan, orta, sag);
@@ -983,6 +1021,11 @@ for (const [simge, ad, is] of [['☰', 'Menü', () => menu()], ['🎤', 'Ses', (
   const b = dugme(simge, is); b.setAttribute('aria-label', ad); yuzen.append(b);
 }
 orta.append(yuzen);
+const sesKanaliAc = dugme('➕ Ses kanalı', async () => {
+  const isim = await sor('Ses kanalı adı (küçük harf, rakam)');
+  if (isim) try { await iste('/kanal', { ad: isim, sunucu, ses: true }); yenile(); } catch (x) { alert(x.message); }
+});
+sesKanaliAc.id = 'seskanali'; $('yeni').after(sesKanaliAc);
 const telefon = dugme('📞', () => {
   const buArama = sesId && oda === kanal;
   if (sesId) sesCik();
@@ -996,9 +1039,10 @@ setInterval(() => {
   const aramada = !!sesId && oda === kanal;
   telefon.textContent = aramada ? '📵' : '📞'; telefon.className = aramada ? 'kapat' : '';
   telefon.setAttribute('aria-label', aramada ? 'Aramayı bitir' : 'Ara');
-  yuzen.children[1].hidden = !kanalda && !sesId;
+  yuzen.children[1].hidden = !sesId;
   yuzen.children[2].hidden = yuzen.children[3].hidden = !sesId;
-  $('ses').hidden = !kanalda && !sesId;
+  $('ses').hidden = !sesId;
+  $('sesbaslik').hidden = $('seskanallari').hidden = $('seskanali').hidden = !sunucu;
   $('yeni').hidden = !sunucu;
   $('kanallar').previousElementSibling.hidden = !sunucu;
   $('yaz').hidden = $('ekler').hidden = !kanal;
@@ -1124,7 +1168,9 @@ const sunucu = http.createServer(async (req, res) => {
       }
       const buz = [{ urls: 'stun:stun.l.google.com:19302' }];
       if (process.env.TURN_URL) buz.push({ urls: process.env.TURN_URL.split(','), username: process.env.TURN_USER, credential: process.env.TURN_PASS });
-      return yanit(res, 200, { buz, istekler: veri.kullanicilar[ad].istek || [], goruldu: k[0] === '@' ? veri.okundu[k.slice(1) + '|' + ad] || 0 : 0, yasaklilar: ad === yonetici() ? Object.keys(veri.yasak || {}) : [], surum: SURUM, arayanlar, ben: ad, yonetici: ad === yonetici(), kanallar: Object.keys(veri.kanallar).filter(x => { const s = url.searchParams.get('s') || ''; return erisim(x, ad) && !!s && x.startsWith(s + '~'); }),
+      const odalar = {};
+      for (const u of sesteki.values()) if (simdi - u.t < 8000 && u.oda.includes('~+') && erisim(u.oda, ad)) (odalar[u.oda] = odalar[u.oda] || []).push(u.ad);
+      return yanit(res, 200, { odalar, buz, istekler: veri.kullanicilar[ad].istek || [], goruldu: k[0] === '@' ? veri.okundu[k.slice(1) + '|' + ad] || 0 : 0, yasaklilar: ad === yonetici() ? Object.keys(veri.yasak || {}) : [], surum: SURUM, arayanlar, ben: ad, yonetici: ad === yonetici(), kanallar: Object.keys(veri.kanallar).filter(x => { const s = url.searchParams.get('s') || ''; return erisim(x, ad) && !!s && x.startsWith(s + '~'); }),
         sunucular: Object.entries(sunuculari()).filter(([, x]) => x.uyeler.includes(ad)).map(([id, x]) => ({ id, ad: x.ad, uyeler: x.uyeler, sahip: x.sahip === ad })),
         mod: yetkili(ad, k), modlar: Object.keys(veri.kullanicilar).filter(x => veri.kullanicilar[x].mod), patron: yonetici(), uyeler, yazanlar,
         yeni: veri.okunmadi[ad] || [], mesajlar: l.filter(m => (m.v || m.id) > sonra) });
@@ -1133,7 +1179,7 @@ const sunucu = http.createServer(async (req, res) => {
       const l = mesajListesi(g.kanal, ad), metin = String(g.metin || '').trim().slice(0, 500);
       const foto = typeof g.foto === 'string' && g.foto.length < 180000 && /^[A-Za-z0-9+/=]+$/.test(g.foto) ? g.foto : '';
       const ek = g.dosya && typeof g.dosya.veri === 'string' && g.dosya.veri.length < 1400000 && /^[A-Za-z0-9+/=]+$/.test(g.dosya.veri) ? g.dosya : null;
-      if (!g.kanal || !l || (!metin && !foto && !ek && !Array.isArray(g.anket))) return yanit(res, 400, { hata: 'Gönderilemedi (foto çok büyük olabilir)' });
+      if (!g.kanal || String(g.kanal).includes('~+') || !l || (!metin && !foto && !ek && !Array.isArray(g.anket))) return yanit(res, 400, { hata: 'Gönderilemedi (foto çok büyük olabilir)' });
       const m = { id: ++veri.sira, ad, metin, t: Date.now() };
       const par = Array.isArray(g.anket) ? g.anket.map(x => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 6) : [];
       if (par.length > 2) { m.metin = '📊 ' + par[0]; m.anket = { secenekler: par.slice(1), oylar: {} }; }
@@ -1247,6 +1293,7 @@ const sunucu = http.createServer(async (req, res) => {
       const x = sunuculari()[g.id], deger = String(g.deger || '').trim();
       if (!x || x.sahip !== ad) return yanit(res, 403, { hata: 'Yalnızca sunucu sahibi' });
       if (g.tur === 'ad' && deger) x.ad = deger.slice(0, 24);
+      else if (g.tur === 'seskanalsil' && deger.startsWith(g.id + '~+')) delete veri.kanallar[deger];
       else if (g.tur === 'cikar' && deger !== ad) x.uyeler = x.uyeler.filter(y => y !== deger);
       kaydet();
       return yanit(res, 200, {});
@@ -1255,7 +1302,7 @@ const sunucu = http.createServer(async (req, res) => {
       const isim = String(g.ad || '').trim().slice(0, 24);
       if (!isim || Object.keys(sunuculari()).length >= 50) return yanit(res, 400, { hata: 'Sunucu adı yaz' });
       const id = crypto.randomBytes(4).toString('hex');
-      sunuculari()[id] = { ad: isim, sahip: ad, uyeler: [ad] }; veri.kanallar[id + '~genel'] = []; kaydet();
+      sunuculari()[id] = { ad: isim, sahip: ad, uyeler: [ad] }; veri.kanallar[id + '~genel'] = []; veri.kanallar[id + '~+genel'] = []; kaydet();
       return yanit(res, 200, { id });
     }
     if (req.method === 'POST' && yol === '/davet') {
@@ -1293,7 +1340,7 @@ const sunucu = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && yol === '/kanal') {
       const kisa = String(g.ad || ''), x = g.sunucu && sunuculari()[g.sunucu];
-      const k = (g.sunucu ? g.sunucu + '~' : '') + kisa;
+      const k = (g.sunucu ? g.sunucu + '~' : '') + (g.ses ? '+' : '') + kisa;
       if (!/^[a-z0-9-]{2,20}$/.test(kisa) || !(x && x.uyeler.includes(ad)) || var_mi(veri.kanallar, k) || Object.keys(veri.kanallar).length >= 200)
         return yanit(res, 400, { hata: 'Kanal açılamadı: 2-20 küçük harf/rakam, yeni bir ad' });
       veri.kanallar[k] = []; kaydet();
